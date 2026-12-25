@@ -14,6 +14,11 @@ Ensuite, pour mettre à jour : double-clic sur `Installer-Piano-learning.cmd` da
 
 Sans installer : ouvrir `appli/index.html`. Les données restent sur chaque appareil : Parcours, « Garder en fichier » chaque semaine.
 
+## Sur le téléphone
+Lien : https://qidevelloper-cpu.github.io/PIANO-LEARNING-APP/ (dépôt public PIANO-LEARNING-APP, sans paroles ni livres).
+Après chaque changement : `sh tools/publier_app.sh DOSSIER_DE_PIANO-LEARNING-APP`, puis commit et push dans ce dépôt public.
+Pour les paroles sur le téléphone : télécharger `prive/Mes-3-chants-avec-paroles.txt`, puis Parcours, Restaurer.
+
 ## Fichiers de `appli/`
 | Fichier | Rôle |
 |---|---|

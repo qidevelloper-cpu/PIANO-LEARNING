@@ -1,7 +1,7 @@
-"""Écrit la version du mode hors ligne d'après le contenu des fichiers. Usage : python3 tools/version.py [--verifier]"""
+"""Écrit la version du mode hors ligne d'après le contenu des fichiers. Usage : python3 tools/version.py [--verifier] [--dossier DOSSIER_APPLI]"""
 import hashlib, re, sys
 from pathlib import Path
-A = Path(__file__).resolve().parent.parent / 'appli'; SW = A / 'sw.js'
+A = Path(sys.argv[sys.argv.index('--dossier') + 1]) if '--dossier' in sys.argv else Path(__file__).resolve().parent.parent / 'appli'; SW = A / 'sw.js'
 
 def version(texte):
     fichiers = [f for f in re.findall(r"'([\w./-]+\.\w+)'", texte.split('FICHIERS')[1].split(']')[0])]
