@@ -1,16 +1,16 @@
-"""Captures des écrans avec les vraies polices. Usage : python3 tests/captures.py DOSSIER_POLICES DOSSIER_SORTIE"""
+"""Captures des écrans. Usage : python3 tests/captures.py DOSSIER_SORTIE"""
 import functools, http.server, threading, sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-R = Path(__file__).resolve().parent.parent; P = Path(sys.argv[1]); S = Path(sys.argv[2]); S.mkdir(parents=True, exist_ok=True)
+R = Path(__file__).resolve().parent.parent; S = Path(sys.argv[1]); S.mkdir(parents=True, exist_ok=True)
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(H, directory=str(R / 'appli'))); threading.Thread(target=srv.serve_forever, daemon=True).start()
 U = f'http://127.0.0.1:{srv.server_port}/'
-CSS = "".join(f"@font-face{{font-family:'{n}';src:url({U}police/{f});{x}}}" for n, f, x in [('Archivo', 'archivo-latin-standard-normal.woff2', 'font-weight:100 900;font-stretch:62% 125%'), ('Caveat Brush', 'caveat-brush-latin-400-normal.woff2', '')])
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome'); g = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2).new_page()
-    g.route('**/css2*', lambda r: r.fulfill(content_type='text/css', body=CSS)); g.route('**/police/*', lambda r: r.fulfill(path=next(P.rglob(r.request.url.split('/')[-1]))))
+    # Les tests partent d'une liste vide : les chants de départ sont remplacés par ceux de ce script.
+    g.route('**/mes-donnees.js', lambda r: r.fulfill(content_type='text/javascript', body=''))
     g.goto(U)
     g.evaluate("""()=>{const j=Donnees.jour(),a=(t,x)=>{const id=Donnees.nouvelId('chant-');Donnees.ecrire(id,{titre:t,cree:j,...x});return id};
       a('À toi la gloire',{ton:'Do',lien:'https://example.org/a',statut:'En cours',revoir:j,vu:j,fois:2});a('Menuet en sol, Petzold',{type:'Classique',ton:'Sol',statut:'En cours',revoir:Donnees.plus(j,3)});a('Grand Dieu, nous te bénissons',{ton:'Fa',statut:'Su',revoir:Donnees.plus(j,9)});a('Blues en do',{type:'Jazz',ton:'Do',lien:'https://example.org/b'});a('Rythme reggae lent',{type:'Reggae',ton:'La',mineur:true});
