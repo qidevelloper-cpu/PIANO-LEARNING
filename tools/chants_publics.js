@@ -9,5 +9,21 @@ for (const f of fs.readdirSync(dossier).filter(x => /^chant-.*\.json$/.test(x)).
   // maj 1 : la version avec paroles, si elle existe sur l'appareil, gagne toujours.
   docs[f.replace('.json', '')] = D.propre(f.replace('.json', ''), { ...c, maj: 1, notes, parties: M.decouper(notes) });
 }
+// Cours réécrits (prive/cours/cours.md) : seulement dans la version privée.
+const md = path.join(dossier, '../cours/cours.md');
+if (!sansParoles && fs.existsSync(md)) {
+  const livres = []; let l = null, x = null;
+  for (const ligne of fs.readFileSync(md, 'utf8').split('\n')) {
+    if (ligne.startsWith('<!--')) continue;
+    let m = /^# ([a-z0-9]+) \| ([^|]+) \| (.+)$/.exec(ligne);
+    if (m) { l = { id: m[1], t: m[2].trim(), a: m[3].trim(), lecons: [] }; livres.push(l); continue; }
+    m = /^## ([a-z0-9]+) \| ([^|]+) \| (\d*) \|\s*(\d*)$/.exec(ligne);
+    if (m) { x = { id: m[1], t: m[2].trim(), p: +m[3] || 0, ch: +m[4] || 0, x: '' }; l.lecons.push(x); continue; }
+    if (x) x.x += ligne + '\n';
+  }
+  for (const b of livres) for (const y of b.lecons) y.x = y.x.trim();
+  docs.cours = D.propre('cours', { maj: 2, livres });
+  console.log(livres.reduce((s, b) => s + b.lecons.length, 0), 'leçons');
+}
 fs.writeFileSync(sortie, `// Chants de départ${sansParoles ? ', sans les paroles' : ', avec les paroles'}. Fait par tools/chants_publics.js.\nwindow.MES_DONNEES = ` + JSON.stringify({ appli: 'touche-piano-v1', docs }, null, 1) + ';\n');
-console.log(Object.keys(docs).length, 'chants');
+console.log(Object.keys(docs).filter(k => k.startsWith('chant-')).length, 'chants');

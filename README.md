@@ -17,7 +17,7 @@ Sans installer : ouvrir `appli/index.html`. Les données restent sur chaque appa
 ## Sur le téléphone
 Lien : https://qidevelloper-cpu.github.io/PIANO-LEARNING-APP/ (dépôt public PIANO-LEARNING-APP, sans paroles ni livres).
 Après chaque changement : `sh tools/publier_app.sh DOSSIER_DE_PIANO-LEARNING-APP`, puis commit et push dans ce dépôt public.
-Pour les paroles sur le téléphone : télécharger `prive/Mes-3-chants-avec-paroles.txt`, puis Parcours, Restaurer.
+Pour les paroles et les cours sur le téléphone : télécharger `prive/Mes-donnees-privees.txt`, puis Parcours, Restaurer.
 
 ## Fichiers de `appli/`
 | Fichier | Rôle |
@@ -52,7 +52,8 @@ Après chaque changement dans `appli/` : `python3 tools/version.py`. Sinon, les 
 | `prive/chants/` | Chants avec paroles et accords, au format de l'appli |
 | `prive/sources/` | Feuilles d'accords d'origine, image de départ du design |
 | `prive/livres/` | Livres PDF utilisés pour l'appli |
-| `prive/Mes-3-chants-avec-paroles.txt` | À restaurer dans l'appli : Parcours, puis Restaurer |
+| `prive/cours/cours.md` | Cours réécrits d'après les livres. `node tools/chants_publics.js prive/chants` les met dans l'appli |
+| `prive/Mes-donnees-privees.txt` | Chants avec paroles et cours, à restaurer dans l'appli publique : Parcours, puis Restaurer |
 
 `tools/historique/` garde les scripts lancés une seule fois.
 
