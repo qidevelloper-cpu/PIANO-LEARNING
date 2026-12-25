@@ -9,25 +9,18 @@ echo Recherche des mises a jour...
 git -C "%~dp0." pull --ff-only
 if errorlevel 1 echo Mise a jour impossible pour l'instant. Installation de la version deja presente.
 :copie
-set "SOURCE=%~dp0appli"
-if not exist "%SOURCE%\index.html" (
-  echo Le dossier appli est introuvable a cote de ce fichier.
-  echo Lance ce fichier depuis le dossier PIANO-LEARNING.
-  pause
-  exit /b 1
-)
-set "CIBLE=%LOCALAPPDATA%\PianoLearning"
-xcopy "%SOURCE%" "%CIBLE%" /E /I /Y /Q >nul
+rem NE PAS CHANGER les lignes du dessus : ce fichier se met a jour pendant qu'il tourne. Tout le reste est dans installer\.
+call "%~dp0installer\copier.cmd"
 if errorlevel 1 (
-  echo La copie a echoue. Ferme l'appli, puis recommence.
+  echo La copie a echoue. Verifie que ce fichier est dans le dossier PIANO-LEARNING, ferme l'appli, puis recommence.
   pause
   exit /b 1
 )
-powershell -NoProfile -Command "$c=$env:CIBLE; $n=@(\"${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe\",\"$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe\",\"$env:ProgramFiles\Google\Chrome\Application\chrome.exe\",\"$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe\") | Where-Object { Test-Path $_ } | Select-Object -First 1; $u=([uri](Join-Path $c 'index.html')).AbsoluteUri; $r=Join-Path ([Environment]::GetFolderPath('Desktop')) 'Piano learning.lnk'; $s=(New-Object -ComObject WScript.Shell).CreateShortcut($r); if ($n) { $s.TargetPath=$n; $s.Arguments='--app=\"'+$u+'\"' } else { $s.TargetPath=Join-Path $c 'index.html' }; $s.IconLocation=Join-Path $c 'icones\icone.ico'; $s.WorkingDirectory=$c; $s.Save(); Start-Process $r"
+powershell -NoProfile -Command "$c=$env:CIBLE; $r=Join-Path ([Environment]::GetFolderPath('Desktop')) 'Piano learning.lnk'; $s=(New-Object -ComObject WScript.Shell).CreateShortcut($r); $s.TargetPath=Join-Path $c 'Ouvrir-Piano-learning.cmd'; $s.WindowStyle=7; $s.IconLocation=Join-Path $c 'icones\icone.ico'; $s.WorkingDirectory=$c; $s.Save(); Start-Process $r"
 if errorlevel 1 (
-  echo Le raccourci n'a pas pu etre cree. Ouvre ce fichier : "%CIBLE%\index.html"
+  echo Le raccourci n'a pas pu etre cree. Ouvre ce fichier : "%CIBLE%\Ouvrir-Piano-learning.cmd"
   pause
   exit /b 1
 )
-echo Piano learning est installe et a jour. Le raccourci est sur le Bureau.
+echo Piano learning est installe. Il se mettra a jour tout seul a chaque ouverture.
 timeout /t 6 >nul

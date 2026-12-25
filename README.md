@@ -10,7 +10,9 @@ La première fois, dans PowerShell :
 git clone https://github.com/qidevelloper-cpu/PIANO-LEARNING.git "$HOME\PIANO-LEARNING"
 & "$HOME\PIANO-LEARNING\Installer-Piano-learning.cmd"
 ```
-Ensuite, pour mettre à jour : double-clic sur `Installer-Piano-learning.cmd` dans le dossier `PIANO-LEARNING`. Il récupère la dernière version, puis réinstalle. Tes données restent.
+Ensuite, l'appli se met à jour toute seule : à chaque ouverture par le raccourci, elle cherche la dernière version dans ce dépôt privé. La nouvelle version s'affiche à l'ouverture suivante. Tes données restent. Sans internet, l'appli s'ouvre normalement.
+
+`installer/Ouvrir-Piano-learning.cmd` ouvre l'appli et la met à jour. `installer/copier.cmd` copie les fichiers. Dans `Installer-Piano-learning.cmd`, ne jamais changer les lignes avant `:copie`.
 
 Sans installer : ouvrir `appli/index.html`. Les données restent sur chaque appareil : Parcours, « Garder en fichier » chaque semaine.
 
