@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Examen de semestre</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Caveat+Brush&display=swap">
+<style>
+body{margin:0}
+a{color:#141216}a:hover{color:#5b21b6}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 24px 20px 22px; background: #D3FF3D; color: #141216; font-family: Archivo, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <a href="Main.dc.html" aria-label="Retour à l'accueil" style="width: 46px; height: 46px; flex: none; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#141216" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10H3M9 4l-6 6 6 6"/></svg></a>
+  <div style="position: relative; margin-top: 18px">
+    <h1 style="margin: 0; font-size: 52px; line-height: 0.92; font-weight: 900; font-stretch: 84%; letter-spacing: -0.035em">Examen du<br>semestre 1</h1>
+    <span style="position: absolute; right: -4px; top: -58px; background: #B983FF; transform: rotate(8deg); padding: 11px 15px; font-family: 'Caveat Brush', cursive; font-size: 20px; line-height: 1; clip-path: polygon(0 6%, 30% 0, 62% 6%, 100% 0, 96% 50%, 100% 100%, 66% 94%, 34% 100%, 0 94%, 4% 50%)">dans 17 semaines</span>
+  </div>
+  <p style="margin: 14px 0 18px; font-size: 16px; line-height: 1.4; font-weight: 500">Les 6 épreuves doivent être réussies pour ouvrir le semestre 2.</p>
+
+  <div style="background: #fff; border-radius: 22px; padding: 2px 18px">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 62px; border-bottom: 2px solid #E6E4EA"><span><span style="display: block; font-size: 17px; font-weight: 700">Chants du culte</span><span style="font-size: 14px; color: #5C5863">3 chants, sans arrêt, en rythme</span></span><span style="font-size: 25px; font-weight: 900; font-stretch: 72%; white-space: nowrap">95 %</span></div>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 62px; border-bottom: 2px solid #E6E4EA"><span><span style="display: block; font-size: 17px; font-weight: 700">Classique</span><span style="font-size: 14px; color: #5C5863">Menuet en sol, en entier</span></span><span style="font-size: 25px; font-weight: 900; font-stretch: 72%; white-space: nowrap">95 %</span></div>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 62px; border-bottom: 2px solid #E6E4EA"><span><span style="display: block; font-size: 17px; font-weight: 700">Théorie</span><span style="font-size: 14px; color: #5C5863">20 questions, réponses au clavier</span></span><span style="font-size: 25px; font-weight: 900; font-stretch: 72%; white-space: nowrap">16 sur 20</span></div>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 62px; border-bottom: 2px solid #E6E4EA"><span><span style="display: block; font-size: 17px; font-weight: 700">Style</span><span style="font-size: 14px; color: #5C5863">Pentatonique en do, fa et sol</span></span><span style="font-size: 25px; font-weight: 900; font-stretch: 72%; white-space: nowrap">72 bpm</span></div>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 62px; border-bottom: 2px solid #E6E4EA"><span><span style="display: block; font-size: 17px; font-weight: 700">Oreille</span><span style="font-size: 14px; color: #5C5863">10 accords à reconnaître</span></span><span style="font-size: 25px; font-weight: 900; font-stretch: 72%; white-space: nowrap">8 sur 10</span></div>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 62px"><span><span style="display: block; font-size: 17px; font-weight: 700">Avis d'un musicien</span><span style="font-size: 14px; color: #5C5863">Posture, écoute, sonorité</span></span><span style="font-size: 25px; font-weight: 900; font-stretch: 72%; white-space: nowrap">validé</span></div>
+  </div>
+
+  <div style="margin-top: 20px; align-self: flex-start; background: #141216; color: #fff; transform: rotate(-1.5deg); padding: 15px 22px; clip-path: polygon(0 5%, 20% 0, 45% 5%, 70% 0, 100% 6%, 99% 50%, 100% 95%, 74% 100%, 48% 95%, 22% 100%, 0 94%, 1% 50%); font-family: 'Caveat Brush', cursive; font-size: 20px; line-height: 1.15">Raté ? 2 semaines ciblées,<br>puis tu repasses.</div>
+
+  <button style="margin-top: auto; height: 56px; border: 0; border-radius: 28px; background: #141216; color: #fff; font: 700 17px Archivo, sans-serif">Passer un examen blanc</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

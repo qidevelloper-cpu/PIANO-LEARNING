@@ -1,0 +1,165 @@
+"""Tests de l'appli piano : théorie, révision, sécurité, écrans. Usage : python3 tests/test.py"""
+import functools, http.server, threading, sys, json
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+R = Path(__file__).resolve().parent.parent
+cap = R / 'captures'; cap.mkdir(exist_ok=True)
+class H(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(H, directory=str(R / 'appli')))
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+echecs = 0
+def ok(nom, v, vu=''):
+    global echecs
+    if not v: echecs += 1
+    print('ok ' if v else 'ECHEC', nom, '' if v else vu)
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--autoplay-policy=no-user-gesture-required'])
+    c = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2); g = c.new_page(); g.route('**/fonts.g*', lambda r: r.abort())
+    err = []; g.on('pageerror', lambda e: err.append(str(e)))
+    U = f'http://127.0.0.1:{srv.server_port}/'; g.goto(U); ev = g.evaluate
+    # Théorie
+    noms = ev("Musique.TONS.map(t=>t.nom).join(' ')"); ok('ordre du cercle', noms == 'Do Sol Ré La Mi Si Fa♯ Ré♭ La♭ Mi♭ Si♭ Fa', noms)
+    ok('quintes justes', ev("Musique.TONS.every((t,i,a)=>(a[(i+1)%12].pc-t.pc+12)%12===7)"))
+    ok('7 notes, 7 lettres', ev("Musique.TONS.every(t=>new Set([0,1,2,3,4,5,6].map(d=>Musique.degre(t,d).l)).size===7&&[0,1,2,3,4,5,6].every(d=>Math.abs(Musique.degre(t,d).a)<2))"))
+    s = ev("Musique.suite(Musique.TONS[2],Musique.PROGRESSIONS[1]).map(a=>a.nom+':'+a.notes.map(n=>n.nom)).join(' ')"); ok('I V vi IV en ré', s == 'Ré:Ré,Fa♯,La La:La,Do♯,Mi Sim:Si,Ré,Fa♯ Sol:Sol,Si,Ré', s)
+    s = ev("Musique.suite(Musique.TONS[9],Musique.PROGRESSIONS.find(p=>p.id==='jazz')).map(a=>a.nom).join(' ')"); ok('ii V I en mi bémol', s == 'Fam7 Si♭7 Mi♭maj7 Mi♭maj7', s)
+    ok('positions montantes, sur le clavier', ev("Musique.TONS.every(t=>[0,1,2,3,4,5,6].every(d=>Object.keys(Musique.QUALITES).filter(q=>q!=='m46').every(q=>{const a=Musique.accord(t,d,q);return a.notes.every((_,k)=>{const p=Musique.position(a,k);return p[0].midi%12===a.notes[k].pc&&p.every((n,i)=>n.midi>=53&&n.midi<=79&&(!i||n.midi>p[i-1].midi))})})))"))
+    ok('enchaînement doux toujours trouvé', ev("Musique.TONS.every(t=>Musique.PROGRESSIONS.every(p=>{let v=null;return Musique.suite(t,p,true).every(a=>{const x=v?Musique.plusProche(a,v):{p:Musique.position(a,0)};v=x&&x.p;return !!v})}))"))
+    ok('gammes sur le clavier', ev("Musique.TONS.every(t=>Object.keys(Musique.GAMMES).every(g=>Musique.gamme(t,g).every((n,i,a)=>n.midi<=79&&(!i||n.midi>a[i-1].midi))))"))
+    s = ev("Musique.gamme(Musique.TONS[0],'blues').map(n=>n.nom).join(' ')"); ok('blues de do', s == 'Do Mi♭ Fa Sol♭ Sol Si♭ Do', s)
+    s = ev("[Musique.transposer('Do',2,false),Musique.transposer('Lam7/Sol',1,true),Musique.transposer('Sib',2,false),Musique.transposer('F#m',-1,false),Musique.transposer('Sol7',5,false)].join(' ')"); ok('transposition', s == 'Ré Si♭m7/La♭ Do Fam Do7', s)
+    # Révision
+    ok('dates', ev("Donnees.plus('2028-02-28',2)==='2028-03-01'&&Donnees.ecart('2026-12-30','2027-01-02')===3"))
+    s = ev("""(()=>{Donnees.ecrire('chant-t',{titre:'T'});const r=['bien','bien','difficile','bien','oublie','bien'].map(a=>Donnees.reviser('chant-t',a,'2027-01-01').revoir.slice(8));Donnees.ecrire('chant-t',{...Donnees.lire('chant-t'),frequence:14});r.push(Donnees.reviser('chant-t','bien','2027-01-01').revoir.slice(8));return r.join(' ')})()"""); ok('révision espacée', s == '04 08 08 15 02 04 15', s)
+    ev("Donnees.supprimer('chant-t')"); ok('suppression', ev("Donnees.chants().length") == 0)
+    # Sécurité
+    ok('liens dangereux refusés', ev("['javascript:alert(1)','data:text/html,x','','pas un lien'].every(x=>Donnees.lien(x)==='')&&Donnees.lien('https://youtu.be/abc')==='https://youtu.be/abc'"))
+    sale = json.dumps({'appli': 'touche-piano-v1', 'docs': {'chant-x': {'maj': 9, 'titre': '<img src=x onerror=window.pirate=1>', 'notes': '[<img src=x onerror=window.pirate=1>]a', 'lien': 'javascript:alert(1)', 'type': '<b>', 'revoir': '<b>'}, '__proto__': {'maj': 1}, 'mauvais id': {'maj': 1}, 'rythme-a': {'maj': 1, 'nom': '<img src=x onerror=window.pirate=1>', 'metro': {'bpm': 'x', 'accents': 'zz', 'son': '<b>'}}}})
+    ok('import filtré', ev("t=>Donnees.importer(t)", sale) == 2 and ev("Donnees.importer('{}')") == -1)
+    for v in ['chants', 'metronome', 'jour']: g.click(f'nav [data-v={v}]')
+    g.click('nav [data-v=chants]'); g.click('.ouvrir'); g.wait_for_timeout(200); g.keyboard.press('Escape'); g.click('nav [data-v=metronome]'); g.click('[data-a=mien]'); g.wait_for_timeout(100)
+    ok('aucun code injecté', ev("window.pirate") is None); ok('réglage sale borné', ev("Metro.r.bpm") == 72 and ev("Metro.r.son") == 'bois')
+    ev("localStorage.clear()"); g.goto('about:blank'); g.goto(U)
+    # Parcours réel
+    g.click('nav [data-v=chants]'); g.click('[data-a=nouveau]'); g.fill('#f-titre', 'À toi la gloire'); g.fill('#f-lien', 'pas');
+    ev("document.querySelector('#fchant').noValidate=true"); g.click('#fchant [type=submit]'); ok('mauvais lien signalé', 'https' in g.inner_text('#f-err'))
+    g.fill('#f-lien', 'https://www.youtube.com/watch?v=exemple'); g.select_option('#f-ton', 'Do'); g.fill('#f-notes', "[Do]À toi la gloire,\n[Sol]ô Ressuscité !\n[Do]À toi la victoire\n[Sol7]pour l'éterni[Do]té !"); g.click('#fchant [type=submit]')
+    g.click('[data-a=coller]'); g.fill('#c-texte', '1. Menuet en sol https://youtu.be/menuet\n- Prélude en do\n10 000 raisons\nÀ retirer'); s = g.locator('#c-apercu').inner_text(); ok('liste collée lue', 'Menuet en sol' in s and '10 000 raisons' in s and '1.' not in s, s)
+    g.locator('#c-apercu input').nth(3).uncheck(); g.screenshot(path=cap / 'coller.png'); g.click('#fcolle [type=submit]'); ok('4 titres', ev("Donnees.chants().length") == 4)
+    g.locator('.chant', has_text='Menuet').locator('input').check(); ok('coché = su', ev("Donnees.chants().find(c=>c.titre.startsWith('Menuet')).statut") == 'Su'); g.wait_for_timeout(3400); g.screenshot(path=cap / 'chants.png')
+    g.locator('.ouvrir', has_text='gloire').click(); g.click('[data-a=demi][data-v="1"]'); g.click('[data-a=demi][data-v="1"]'); s = g.inner_text('.grille'); ok('ton changé', 'Ré' in s and 'La7' in s, s); g.screenshot(path=cap / 'chant.png')
+    g.click('[data-a=avis][data-v=bien]'); ok('prochaine révision', 'dans 3 jours' in g.inner_text('#bulle'))
+    g.reload(); ok('données gardées après rechargement', ev("Donnees.chants().length") == 4)
+    g.locator('.ouvrir', has_text='Prélude').click(); g.click('[data-a=supprimer]'); g.click('[data-a=annuler]'); ok('annuler la suppression', ev("Donnees.chants().length") == 4)
+    # Cercle et métronome
+    ev("Metro.regler({bpm:240,decompte:false})"); g.click('nav [data-v=cercle]'); g.wait_for_timeout(3300); g.screenshot(path=cap / 'cercle.png', full_page=True)
+    ev("window.notes=[];window.mes=[];Metro.sur('mesure',e=>mes.push(e.t));0"); g.select_option('#s-change', 'quinte'); g.click('[data-a=jouer]'); g.wait_for_timeout(4700); s = g.inner_html('.cercle'); ok('ton suivant après le tour', 'aria-pressed="true" aria-label="Sol' in s); g.click('[data-a=jouer]')
+    e = ev("mes.slice(1).map((t,i)=>t-mes[i])"); ok('mesures régulières au millième', len(e) > 3 and all(abs(x - 1) < .001 for x in e), e)
+    ev("mes.length=0;Metro.regler({bpm:120,temps:2,sous:2,swing:66,accel:true,accelPas:20,accelMesures:1,accelBut:180});Metro.demarrer()"); g.wait_for_timeout(3300); ev("Metro.arreter()"); e = ev("mes.slice(1).map((t,i)=>t-mes[i])"); ok('accélération', abs(e[0] - 1) < .001 and abs(e[1] - 120 / 140) < .001 and ev("Metro.r.bpm") == 180, e)
+    ev("Metro.regler({...Metro.DEFAUT});[0,500,1000,1500].forEach(t=>Metro.taper(10000+t))"); ok('tempo tapé', ev("Metro.r.bpm") == 120)
+    ev("Metro.regler({...Metro.DEFAUT})"); g.click('[data-a=onglet][data-v=gammes]'); g.screenshot(path=cap / 'gammes.png', full_page=True); g.click('[data-a=onglet][data-v=oreille]'); g.click('[data-a=ecouter]'); g.click('[data-a=repondre][data-v=M]'); ok('oreille notée', '1. But' in g.inner_text('main')); g.screenshot(path=cap / 'oreille.png')
+    g.click('nav [data-v=metronome]'); g.screenshot(path=cap / 'metronome.png', full_page=True); g.click('[data-a=metro]'); g.wait_for_timeout(700); ok('métronome démarre', g.inner_text('[data-a=metro]') == 'Arrêter'); g.click('[data-a=metro]')
+    g.click('nav [data-v=jour]'); g.check('#bloc-chants'); ok('minutes notées', ev("Donnees.totalMinutes()") == 20); g.uncheck('#bloc-chants'); ok('minutes retirées', ev("Donnees.totalMinutes()") == 0); g.check('#bloc-theorie'); g.screenshot(path=cap / 'jour.png', full_page=True)
+    g.click('nav [data-v=parcours]'); g.click('[data-a=semaine][data-v="1"]'); ok('semaine 2', 'Semaine 2' in g.inner_text('main')); g.screenshot(path=cap / 'parcours.png', full_page=True)
+    # Cahier : une série réelle, une faute, la révision
+    g.set_viewport_size({'width': 390, 'height': 844}); g.click('nav [data-v=jour]'); g.locator('[data-a=aller][data-v=theorie]').click(); ok('théorie ouvre le cahier', 'sur 211 exercices' in g.inner_text('main')); g.screenshot(path=cap / 'cahier.png', full_page=True)
+    ev("window.Kx=()=>Object.keys(Donnees.exos()).length"); g.click('[data-a=serie]'); nb = int(g.inner_text('main').split(' sur ')[1].split()[0]); ok('première série de 4', nb == 4, nb)
+    ok('validation bloquée au début', g.locator('[data-a=valider]').is_disabled())
+    def repondre(juste):
+        # Lit la question affichée et retrouve sa réponse par le moteur, puis touche le cercle.
+        q = g.inner_text('main p'); rep = ev("q=>{if(q.startsWith('Des noms'))return q.split('ordre\u00a0: ')[1].slice(0,-1).split(', ').map(n=>Cahier.NOMS.indexOf(n));for(const e of Cahier.TOUS){const x=Cahier.poser(e.cle);if(x.q===q)return x.rep}for(let i=0;i<30000;i++){const e=Cahier.TOUS[i%211],x=Cahier.poser(e.cle,true);if(x.q===q)return x.rep}}", q)
+        if not juste: rep = [(r + 1) % 12 for r in rep]
+        for r in rep: g.locator(f'[data-a=point][data-v="{r}"]').click(position={'x': 26, 'y': 26}, force=True)
+        g.click('[data-a=valider]')
+    repondre(False); ok('faute reconnue', 'Pas encore' in g.inner_text('#suite') and 'À retenir' in g.inner_text('#suite')); g.wait_for_timeout(200); g.screenshot(path=cap / 'exo-faux.png', full_page=True); ok('à revoir demain', ev("Object.values(Donnees.exos())[0].r===Donnees.plus(Donnees.jour(),1)"))
+    g.click('[data-a=kecoute]'); g.click('[data-a=suivant]'); ok('exercice raté remis en fin de série', 'sur 5' in g.inner_text('main'))
+    for i in range(4): repondre(True); ok(f'réponse {i + 2} juste', 'Juste' in g.inner_text('#suite'), g.inner_text('main p')); (g.screenshot(path=cap / 'exo.png', full_page=True) if i == 0 else None); g.click('[data-a=suivant]')
+    ok('série finie', '4 sur 5' in g.inner_text('#bulle'), g.inner_text('#bulle')); ok('4 exercices notés', ev("Kx()") == 4); g.reload(); ok('cahier gardé', ev("Object.keys(Donnees.exos()).length") == 4)
+    ok('copie du cahier par sauvegarde', ev("(()=>{const s=JSON.parse(Donnees.exporter());return Object.keys(Donnees.propre('cahier',s.docs.cahier).ex).length===4&&Object.keys(Donnees.propre('cahier',{maj:1,ex:{'<b>':{n:1,r:'2027-01-01'},'1-1':{n:99,r:'x'}}}).ex).length===0})()"))
+    # Trouver le ton
+    g.click('nav [data-v=cercle]'); g.click('[data-a=onglet][data-v=ton]')
+    for n_, q_ in [('7', ''), ('4', 'm'), ('0', ''), ('2', '7')]: g.select_option('#t-racine', n_); g.select_option('#t-q', q_); g.click('[data-a=tajout]')
+    s = g.inner_text('main'); ok('ton de Sol trouvé', 'Sol majeur, le plus probable' in s and 'I, vi, IV, V7' in s, s[:300]); g.screenshot(path=cap / 'ton.png', full_page=True)
+    s = ev("[['Do','Lam','Fa','Sol'],['Ré','La','Sim','Sol'],['Mim','Do','Sol','Ré'],['Sib','Mib','Fa7','Sib'],['G','D/F#','Em','C']].map(a=>Musique.tonProbable(a)[0].ton.nom).join(' ')"); ok('tons probables', s == 'Do Ré Sol Si♭ Sol', s)
+    # Fiche : ton proposé, changement en plein chant, autres instruments
+    g.click('nav [data-v=chants]'); g.click('[data-a=nouveau]'); g.fill('#f-titre', 'Sans ton'); g.fill('#f-notes', '[Sol]Un [Mim]deux [Do]trois [Ré7]quatre'); g.click('#fchant [type=submit]'); g.locator('.ouvrir', has_text='Sans ton').click(); ok('ton proposé', 'Ton probable : Sol majeur' in g.inner_text('#boite')); g.click('[data-a=garderton]')
+    g.click('[data-a=demi][data-v="1"]'); g.click('[data-a=demi][data-v="1"]'); s = g.inner_text('#boite'); ok('passage vers La', 'joue Mi7 pendant une mesure, puis La' in s, s); g.select_option('#d-instr', 'Sib'); ok('trompette un ton plus haut', 'Si' in g.inner_text('.grille') and 'Fa♯7' in g.inner_text('.grille'), g.inner_text('.grille')); g.screenshot(path=cap / 'fiche.png'); g.keyboard.press('Escape')
+    s = ev("Musique.suite(Musique.TONS[0],Musique.PROGRESSIONS.find(p=>p.id==='passage')).map(a=>a.nom).join(' ')+' | '+Musique.suite(Musique.TONS[0],Musique.PROGRESSIONS.find(p=>p.id==='triton')).map(a=>a.nom).join(' ')"); ok('basse qui monte et triton', s == 'Domaj7 Do♯°7 Rém7 Sol7 | Rém7 Ré♭7 Domaj7 Domaj7', s)
+    # Accords : dictionnaire, série au clavier, lien avec un chant
+    g.click('nav [data-v=cercle]'); g.click('[data-a=onglet][data-v=dico]'); g.click('[data-a=dnote][data-v="7"]'); g.select_option('#d-genre', '7'); g.click('[data-a=dpos][data-v="3"]'); s = g.inner_text('main'); ok('Sol7, 3e renversement', 'Fa, Sol, Si, Ré' in s and 'G7' in s, s[200:700]); g.screenshot(path=cap / 'dico.png', full_page=True)
+    g.click('[data-a=dgenre][data-v="6"]'); ok('Sol6 a les notes de Mim7', 'Mêmes notes que Mim7' in g.inner_text('main')); g.select_option('#d-basse', '2'); ok('basse au choix', 'Sol6/Ré' in g.inner_text('main'))
+    g.click('[data-a=defi]'); ok('première série : 2 accords, 6 positions', '1 sur 6' in g.inner_text('main'), g.inner_text('main')[:80])
+    def pose(juste, octave=0):
+        for m in ev("([j,o])=>{const x=X.x.p.map(n=>n.midi);return j?x.map(v=>v+o):x.map((v,i)=>i?v:v+1)}".replace('X.x', 'window.__x()'), [juste, octave]): g.locator(f'svg [data-a=touche][data-v="{m}"]').dispatch_event('click')
+        g.click('[data-a=dvalider]')
+    # X est privé : on retrouve la position par ce qui est écrit à l'écran.
+    ev(r"""window.__x=()=>{const t=document.querySelector('main').innerText;for(const c of Accords.TOUTES){const {pc,q,k}=Accords.deCle(c),a=Accords.faire(pc,q);if(document.querySelector('main h1').innerText==='Compte les touches'){if(k||!t.includes('\n'+a.r.nom+' '+Accords.pas(q).map(v=>'+'+v).join(' ')+'\n'))continue}else if(!(t.includes('\n'+Accords.nomPos(q,k)+'\n')&&t.includes('\n'+a.nom+'\n')&&t.includes(Accords.ecritures(a)[0]+' sur les')))continue;{let p=Accords.position(a,k);if(!(a.notes.length===5&&!k)&&p[0].midi<60)p=p.map(n=>({...n,midi:n.midi+12}));return {p}}}};0""")
+    g.screenshot(path=cap / 'defi.png'); pose(False); ok('mauvaise position reconnue', 'Pas encore' in g.inner_text('#suite')); g.screenshot(path=cap / 'defi-faux.png', full_page=True); g.click('[data-a=dsuivant]'); ok('position ratée remise en fin', 'sur 7' in g.inner_text('main'))
+    for i in range(6): pose(True); ok(f'accord {i + 2} juste', 'Juste' in g.inner_text('#suite'), g.inner_text('main')[:200]); g.click('[data-a=dsuivant]')
+    ok('série finie', '6 sur 7' in g.inner_text('#bulle')); ok('6 positions notées', ev("Object.keys(Donnees.exos('dico')).length") == 6); ok('cahier intact', ev("Object.keys(Donnees.exos()).length") == 4)
+    ev("(()=>{for(const c of Accords.TOUTES.slice(0,40)){Donnees.noterExo(c,true,'2026-01-01','dico');Donnees.noterExo(c,true,'2026-01-01','dico')}})()"); g.click('[data-a=onglet][data-v=dico]'); types = set()
+    for _ in range(4):
+        g.click('[data-a=defi]')
+        for _ in range(12):
+            if g.locator('.choixac').count(): types.add('nommer'); g.screenshot(path=cap / 'nommer.png'); ok('4 noms différents', len(set(g.locator('.choixac button').all_inner_texts())) == 4); g.locator('.choixac button').first.click(); ok('correction du nom', g.locator('#suite').count() == 1); break
+            pose(True); g.click('[data-a=dsuivant]')
+            if not g.locator('[data-a=dquitter]').count(): break
+        if g.locator('[data-a=dquitter]').count(): g.click('[data-a=dquitter]')
+    # Neuvièmes : accord complet, puis main droite sans la basse
+    g.click('[data-a=onglet][data-v=dico]'); g.select_option('#d-genre', '9'); g.click('[data-a=dnote][data-v="0"]'); g.click('[data-a=dpos][data-v="1"]'); s = g.inner_text('main'); ok('Do9 à deux mains', 'c\'est Mim7♭5' in s and 'Do +4 +3 +3 +4' in s and 'Main gauche : Do' in s, s[300:1100]); g.screenshot(path=cap / 'neuf.png', full_page=True)
+    g.click('[data-a=defiun]'); pose(True); ok('5 notes posées', 'Juste' in g.inner_text('#suite')); g.screenshot(path=cap / 'defi5.png', full_page=True); g.click('[data-a=dsuivant]'); g.screenshot(path=cap / 'defi4.png'); pose(True); ok('main droite posée', 'Juste' in g.inner_text('#suite')); g.click('[data-a=dquitter]'); compte = False
+    for _ in range(25):
+        g.click('[data-a=defi]')
+        while g.locator('[data-a=dquitter]').count():
+            if g.locator('.choixac').count(): g.locator('.choixac button').first.click()
+            else:
+                if 'Compte les touches' in g.inner_text('h1'): compte = True; g.screenshot(path=cap / 'compter.png')
+                pose(True); ok('juste', 'Juste' in g.inner_text('#suite'), g.inner_text('main')[:150]) if 'Juste' not in g.inner_text('#suite') else None
+            if compte: break
+            g.click('[data-a=dsuivant]')
+        if g.locator('[data-a=dquitter]').count(): g.click('[data-a=dquitter]')
+        if compte: break
+        ev("(()=>{for(const c of Accords.TOUTES.slice(0,40))Donnees.noterExo(c,true,'2026-01-01','dico')})()")
+    ok('exercice de comptage', compte)
+    ok('accords à reconnaître proposés', 'nommer' in types)
+    g.click('nav [data-v=chants]'); g.locator('.ouvrir', has_text='Sans ton').click(); g.click('.ac >> nth=1'); ok('accord touché dans le chant', 'Mim' in g.inner_text('main') and 'Retour à Sans ton' in g.inner_text('main')); g.click('[data-a=retourchant]'); g.click('[data-a=demi][data-v="1"]'); g.click('[data-a=travailler]'); s = g.inner_text('main'); ok('entraînement sur les accords du chant, ton changé', '1 sur 13' in s and 'La♭' in s, s[:200]); g.click('[data-a=dquitter]'); g.click('[data-a=retourchant]'); g.keyboard.press('Escape')
+    # Méthode : atelier, séance guidée, culte, gestes, doigtés
+    g.keyboard.press('Escape'); g.click('nav [data-v=chants]'); g.locator('.ouvrir', has_text='gloire').click(); g.click('#boite [data-a=atelier]'); ok('découpage proposé', '3 passages au lieu de 4' in g.inner_text('main'), g.inner_text('main'))
+    g.click('[data-a=couper]'); g.fill('#w-tempo', '80'); g.press('#w-tempo', 'Tab'); ok('tempo gardé', ev("Donnees.chants().find(c=>c.titre.includes('gloire')).tempo") == 80); g.click('[data-a=passage][data-v="1"]'); g.check('#w-dur'); g.click('[data-a=passage][data-v="0"]'); ok('conseil : le difficile', 'passage 2 d' in g.inner_text('main')); g.click('.b[data-a=passage]')
+    ev("Metro.regler({...Metro.DEFAUT,bpm:101,temps:3})"); g.click('[data-a=guider]'); s = g.inner_text('main'); ok('séance guidée', 'Étape 1 sur 6' in s and '1:00' in s, s); g.click('[data-a=wpause]'); g.wait_for_timeout(1300); ok('minuteur avance', g.inner_text('#w-temps') in ('0:59', '0:58'), g.inner_text('#w-temps')); g.screenshot(path=cap / 'guide.png')
+    ev("window.vrai=Date.now;Date.now=()=>vrai()+60000;0"); g.wait_for_timeout(500); ev("Date.now=vrai;0"); ok('étape suivante seule', 'Étape 2 sur 6' in g.inner_text('main')); g.click('nav [data-v=jour]'); g.click('nav [data-v=chants]'); ok('pause en quittant', 'Reprendre' in g.inner_text('main') or 'Commencer' in g.inner_text('main'))
+    for _ in range(4): g.click('[data-a=wsuite]')
+    g.click('[data-a=wmetro]'); ok('clic lent', ev("Metro.r.bpm") == 40 and ev("Metro.etat.joue")); g.click('[data-a=wmetro]'); ok('réglages rendus', ev("Metro.r.bpm") == 101 and ev("Metro.r.temps") == 3); g.click('[data-a=wsuite]'); g.screenshot(path=cap / 'bilan.png'); g.click('[data-a=bilan][data-v=facile]')
+    s = ev("Donnees.chants().find(c=>c.titre.includes('gloire')).parties[1]"); ok('marche gagnée', s['e'] == 1 and s['v'], s); g.click('[data-a=hasard]'); ok('départ au hasard', 'Pars directement' in g.inner_text('main')); g.click('[data-a=filer]'); g.click('[data-a=arrets][data-v="0"]'); ok('sans arrêt', 'aucun arrêt' in g.inner_text('main')); g.screenshot(path=cap / 'atelier.png', full_page=True)
+    g.click('[data-a=recouper]'); g.click('[data-a=annuler]'); ok('découpage rendu', ev("Donnees.chants().find(c=>c.titre.includes('gloire')).parties.length") == 3); g.click('[data-a=sous][data-v=liste]')
+    g.locator('.ouvrir', has_text='Menuet').click(); g.click('#boite [data-a=atelier]'); g.fill('#w-mes', '32'); g.click('#fmesures [type=submit]'); ok('32 mesures', g.locator('.ruban button').count() == 8); g.click('[data-a=sous][data-v=liste]')
+    g.click('[data-a=sous][data-v=culte]'); g.fill('#c-date', ev("Donnees.plus(Donnees.jour(),3)")); g.press('#c-date', 'Tab'); g.wait_for_timeout(100); s = ev("Donnees.chants().filter(c=>c.parties.length).map(c=>c.id)")
+    for i in s: g.select_option('#c-ajout', i)
+    s = g.inner_text('main'); ok('culte dans 3 jours', 'Dans 3 jours' in s and 'rien de nouveau' in s and 'Moyen 60' in s and 'Lent 40' in s, s); g.screenshot(path=cap / 'culte.png', full_page=True); g.locator('[data-a=allure]').first.click(); ok('clic du chant', ev("Metro.etat.joue")); g.click('nav [data-v=jour]'); ok('clic coupé en partant', not ev("Metro.etat.joue") and ev("Metro.r.bpm") == 101); s = g.inner_text('main'); ok('culte sur la séance', 'Culte dans 3 jours, 2 chants' in s and 'Règle de la semaine' in s and '3 min de geste' in s, s); g.screenshot(path=cap / 'jour2.png', full_page=True)
+    g.click('nav [data-v=chants]'); g.click('[data-a=sous][data-v=gestes]'); ok('premier geste', 'Accord répété' in g.inner_text('main .carte') and g.locator('.clavier').count() == 1); g.click('[data-a=gavis][data-v=rate]'); ok('aide si raté', 'Plus petit' in g.inner_text('main')); g.screenshot(path=cap / 'gestes.png', full_page=True); g.click('[data-a=gecoute]')
+    for _ in range(12): g.click('[data-a=gavis][data-v=facile]');
+    ok('geste acquis aux deux mains', ev("Methode.acquisGeste(Methode.GESTES[0],Donnees.gestes())"), ev("Donnees.gestes()")); g.click('[data-a=geste][data-v=saut]'); g.click('[data-a=gmain][data-v=G]'); g.wait_for_timeout(50); g.screenshot(path=cap / 'saut.png'); g.click('[data-a=sous][data-v=methode]'); ok('12 règles', g.locator('details').count() == 12); g.screenshot(path=cap / 'methode.png', full_page=True)
+    g.click('nav [data-v=cercle]'); g.click('[data-a=onglet][data-v=gammes]'); g.select_option('#s-gamme', 'majeure'); g.click('[data-a=doigts][data-v=D]'); g.locator('.cercle [data-a=ton][data-v="9"]').click(position={'x': 20, 'y': 20}, force=True); s = g.inner_text('#jeu'); ok('doigtés de mi bémol', '3‑1‑2‑3‑4‑1‑2‑3' in s and '3‑2‑1‑4‑3‑2‑1‑3' in s, s); g.screenshot(path=cap / 'doigtes.png', full_page=True); g.select_option('#s-gamme', 'blues'); ok('blues sans doigté', g.locator('[data-a=doigts]').count() == 0)
+    g.reload(); ok('méthode gardée', ev("Donnees.culte().ids.length===2&&Object.keys(Donnees.gestes()).length===2&&Donnees.chants().filter(c=>c.parties.length).length===2"))
+    ev("Donnees.importer(JSON.stringify({appli:'touche-piano-v1',docs:{'chant-sale':{maj:9e14,titre:'Sale',notes:'[Do]a',parties:[{n:'<img src=x onerror=window.pirate=1>',x:1,e:0}]}}}))"); ev("(()=>{Donnees.ecrire('culte',{...Donnees.culte(),ids:[...Donnees.culte().ids,'chant-sale']})})()"); g.click('nav [data-v=chants]'); g.click('[data-a=sous][data-v=culte]'); g.locator('.lienc', has_text='Sale').click(); g.click('[data-a=hasard]'); g.click('[data-a=guider]'); g.wait_for_timeout(200); ok('passage sale sans danger', ev("window.pirate") is None and '<img' in ev("document.querySelector('main').innerText+Donnees.lire('chant-sale').parties[0].n")); g.click('[data-a=quitterguide]'); g.click('[data-a=sous][data-v=liste]')
+    for w in (320, 390):
+        g.set_viewport_size({'width': w, 'height': 800})
+        for o in ['culte', 'gestes', 'methode', 'liste']: g.click(f'[data-a=sous][data-v={o}]'); d = ev('document.documentElement.scrollWidth-innerWidth'); ok(f'largeur {w} {o}', d <= 0, d)
+        g.locator('.ouvrir', has_text='Menuet').click(); g.click('#boite [data-a=atelier]'); d = ev('document.documentElement.scrollWidth-innerWidth'); ok(f'largeur {w} atelier', d <= 0, d); g.click('[data-a=guider]'); d = ev('document.documentElement.scrollWidth-innerWidth'); ok(f'largeur {w} guide', d <= 0, d); g.click('[data-a=quitterguide]'); g.click('[data-a=sous][data-v=liste]')
+    for w in (320, 390, 1280):
+        g.set_viewport_size({'width': w, 'height': 800})
+        for v in ['jour', 'chants', 'cercle', 'metronome', 'parcours']:
+            if v == 'cercle':
+                for o in ['dico', 'accords', 'gammes', 'ton', 'oreille', 'cahier']:
+                    g.click('nav [data-v=cercle]'); g.click(f'[data-a=onglet][data-v={o}]'); d = ev('document.documentElement.scrollWidth-innerWidth'); d > 0 and ok(f'largeur {w} {o}', False, d)
+                ev("document.querySelector('nav [data-v=jour]').click()"); g.locator('[data-a=aller][data-v=theorie]').click()
+            g.click(f'nav [data-v={v}]'); d = ev("document.documentElement.scrollWidth-innerWidth");
+            if d > 0: ok(f'largeur {w} {v}', False, d)
+    # Copie dans le compte : fausse base, fusion et envoi
+    g2 = c.new_page(); g2.route('**/fonts.g*', lambda r: r.abort()); g2.on('pageerror', lambda e: err.append(str(e)))
+    g2.add_init_script('''window.base={"chant-loin":{maj:5,titre:"Venu du compte"},"acquis":{maj:1,liste:{"ton9-0":true}}};window.claude={use:async n=>n==="user"?{id:async()=>"moi"}:{collection:p=>({onSnapshot:f=>setTimeout(()=>f({metadata:{fromCache:false},docs:Object.entries(base).map(([id,d])=>({id,data:()=>d}))}),50)}),doc:p=>({set:async d=>{base[p.replace("data/users/moi/","")]=d}})}}''')
+    g2.goto(U); g2.wait_for_timeout(400)
+    ok('compte vers appareil', g2.evaluate("Donnees.chants().some(c=>c.titre==='Venu du compte')")); ok('appareil vers compte', g2.evaluate("Object.values(base).some(d=>d.titre==='À toi la gloire')&&!base.acquis.liste['ton0-0']")); ok('état compte', g2.evaluate("Donnees.etat") == 'compte')
+    ok('aucune erreur dans la page', not err, err); b.close()
+print('Échecs :', echecs); sys.exit(bool(echecs))
