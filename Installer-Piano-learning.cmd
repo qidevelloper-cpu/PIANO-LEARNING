@@ -1,11 +1,18 @@
 @echo off
 chcp 65001 >nul
 title Piano learning
-rem Copie l'appli sur l'ordinateur et cree un raccourci sur le Bureau. Cree par Daniel Noufe.
+rem Met a jour le depot, copie l'appli sur l'ordinateur et cree un raccourci sur le Bureau. Cree par Daniel Noufe.
+if not exist "%~dp0.git\" goto copie
+where git >nul 2>&1
+if errorlevel 1 goto copie
+echo Recherche des mises a jour...
+git -C "%~dp0." pull --ff-only
+if errorlevel 1 echo Mise a jour impossible pour l'instant. Installation de la version deja presente.
+:copie
 set "SOURCE=%~dp0appli"
 if not exist "%SOURCE%\index.html" (
-  echo Ouvre d'abord le fichier zip avec un clic droit, puis "Extraire tout".
-  echo Relance ensuite ce fichier depuis le dossier extrait.
+  echo Le dossier appli est introuvable a cote de ce fichier.
+  echo Lance ce fichier depuis le dossier PIANO-LEARNING.
   pause
   exit /b 1
 )
@@ -22,5 +29,5 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-echo Piano learning est installe. Le raccourci est sur le Bureau.
+echo Piano learning est installe et a jour. Le raccourci est sur le Bureau.
 timeout /t 6 >nul

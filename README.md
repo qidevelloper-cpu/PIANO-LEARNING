@@ -4,11 +4,15 @@
 
 Appli personnelle pour apprendre le piano en 3 ans : accompagner les chants du culte, avec du classique, du jazz, du reggae et les pentatoniques.
 
-## Ouvrir l'appli
-- Téléphone ou ordinateur : https://qidevelloper-cpu.github.io/PIANO-LEARNING/ puis « Installer » dans le menu du navigateur.
-- Sur Windows : `installer/Installer-Piano-learning.cmd`, placé à côté du dossier `appli/`. Il copie l'appli et crée un raccourci.
-- Sur tout ordinateur : ouvrir `appli/index.html`. L'appli marche sans internet.
-- Les données restent sur chaque appareil. Pour les passer d'un appareil à l'autre : Parcours, puis « Garder en fichier » et « Restaurer ».
+## Installer sur Windows
+La première fois, dans PowerShell :
+```
+git clone https://github.com/qidevelloper-cpu/PIANO-LEARNING.git "$HOME\PIANO-LEARNING"
+& "$HOME\PIANO-LEARNING\Installer-Piano-learning.cmd"
+```
+Ensuite, pour mettre à jour : double-clic sur `Installer-Piano-learning.cmd` dans le dossier `PIANO-LEARNING`. Il récupère la dernière version, puis réinstalle. Tes données restent.
+
+Sans installer : ouvrir `appli/index.html`. Les données restent sur chaque appareil : Parcours, « Garder en fichier » chaque semaine.
 
 ## Fichiers de `appli/`
 | Fichier | Rôle |
@@ -22,7 +26,7 @@ Appli personnelle pour apprendre le piano en 3 ans : accompagner les chants du c
 | `methode.js` | Passages, séances guidées, culte, gestes, doigtés |
 | `metronome.js` | Métronome et sons |
 | `programme.js` | 6 semestres |
-| `mes-donnees.js` | Chants de départ : accords et passages, sans les paroles |
+| `mes-donnees.js` | Chants de départ avec paroles. Fait par `node tools/chants_publics.js prive/chants` |
 | `sw.js`, `manifest.webmanifest` | Installation et mode sans internet |
 
 ## Tester
@@ -44,7 +48,6 @@ Après chaque changement dans `appli/` : `python3 tools/version.py`. Sinon, les 
 | `prive/sources/` | Feuilles d'accords d'origine, image de départ du design |
 | `prive/livres/` | Livres PDF utilisés pour l'appli |
 | `prive/Mes-3-chants-avec-paroles.txt` | À restaurer dans l'appli : Parcours, puis Restaurer |
-| `prive/Piano-learning-Windows.zip` | Installation Windows du 25/12/2026 |
 
 `tools/historique/` garde les scripts lancés une seule fois.
 
