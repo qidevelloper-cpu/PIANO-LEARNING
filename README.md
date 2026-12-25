@@ -37,8 +37,20 @@ python3 tests/test.py
 
 Après chaque changement dans `appli/` : `python3 tools/version.py`. Sinon, les appareils installés gardent l'ancienne version.
 
+## Dossier `prive/` (dépôt privé)
+| Dossier | Contenu |
+|---|---|
+| `prive/chants/` | Chants avec paroles et accords, au format de l'appli |
+| `prive/sources/` | Feuilles d'accords d'origine, image de départ du design |
+| `prive/livres/` | Livres PDF utilisés pour l'appli |
+| `prive/Mes-3-chants-avec-paroles.txt` | À restaurer dans l'appli : Parcours, puis Restaurer |
+| `prive/Piano-learning-Windows.zip` | Installation Windows du 25/12/2026 |
+
+`tools/historique/` garde les scripts lancés une seule fois.
+
 ## Règles
-- Pas de paroles de chants, de livres PDF, de clé ni de mot de passe dans ce dépôt.
+- Ce dépôt est privé. S'il redevient public, retirer d'abord `prive/` de tout l'historique.
+- Pas de clé ni de mot de passe dans ce dépôt.
 - Une ancienne sauvegarde doit toujours s'ouvrir : tout champ passe par `propre()` dans `donnees.js`.
 - Mettre à jour le même artifact, car les données y sont liées.
 - Tâches : `docs/CAHIER-DE-CHARGE.xlsx`, tenu avec `tools/cahier.py`.

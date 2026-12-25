@@ -1,8 +1,4 @@
-# Captures des tests
+# Captures des tests, refaites à chaque fois
 captures/
 __pycache__/
 node_modules/
-# Privé : chants avec paroles, livres, sauvegardes
-prive/
-*.pdf
-*.PDF
