@@ -5,6 +5,7 @@
 Appli personnelle pour apprendre le piano en 3 ans : accompagner les chants du culte, avec du classique, du jazz, du reggae et les pentatoniques.
 
 ## Ouvrir l'appli
+- Téléphone ou ordinateur : https://qidevelloper-cpu.github.io/PIANO-LEARNING/ puis « Installer » dans le menu du navigateur.
 - Sur Windows : `installer/Installer-Piano-learning.cmd`, placé à côté du dossier `appli/`. Il copie l'appli et crée un raccourci.
 - Sur tout ordinateur : ouvrir `appli/index.html`. L'appli marche sans internet.
 - Les données restent sur chaque appareil. Pour les passer d'un appareil à l'autre : Parcours, puis « Garder en fichier » et « Restaurer ».
@@ -21,7 +22,7 @@ Appli personnelle pour apprendre le piano en 3 ans : accompagner les chants du c
 | `methode.js` | Passages, séances guidées, culte, gestes, doigtés |
 | `metronome.js` | Métronome et sons |
 | `programme.js` | 6 semestres |
-| `mes-donnees.js` | Vide ici. L'installation personnelle y met les chants |
+| `mes-donnees.js` | Chants de départ : accords et passages, sans les paroles |
 | `sw.js`, `manifest.webmanifest` | Installation et mode sans internet |
 
 ## Tester

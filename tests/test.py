@@ -16,6 +16,8 @@ def ok(nom, v, vu=''):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--autoplay-policy=no-user-gesture-required'])
     c = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2); g = c.new_page(); g.route('**/fonts.g*', lambda r: r.abort())
+    # Les tests partent d'une liste vide, sauf ceux des données de départ.
+    c.route('**/mes-donnees.js', lambda r: r.fulfill(content_type='text/javascript', body=''))
     err = []; g.on('pageerror', lambda e: err.append(str(e)))
     U = f'http://127.0.0.1:{srv.server_port}/'; g.goto(U); ev = g.evaluate
     # Théorie
@@ -50,7 +52,7 @@ with sync_playwright() as p:
     g.locator('.chant', has_text='Menuet').locator('input').check(); ok('coché = su', ev("Donnees.chants().find(c=>c.titre.startsWith('Menuet')).statut") == 'Su'); g.wait_for_timeout(3400); g.screenshot(path=cap / 'chants.png')
     g.locator('.ouvrir', has_text='gloire').click(); g.click('[data-a=demi][data-v="1"]'); g.click('[data-a=demi][data-v="1"]'); s = g.inner_text('.grille'); ok('ton changé', 'Ré' in s and 'La7' in s, s); g.screenshot(path=cap / 'chant.png')
     g.click('[data-a=avis][data-v=bien]'); ok('prochaine révision', 'dans 3 jours' in g.inner_text('#bulle'))
-    g.reload(); ok('données gardées après rechargement', ev("Donnees.chants().length") == 4)
+    (g.wait_for_timeout(200), g.reload()); ok('données gardées après rechargement', ev("Donnees.chants().length") == 4)
     g.locator('.ouvrir', has_text='Prélude').click(); g.click('[data-a=supprimer]'); g.click('[data-a=annuler]'); ok('annuler la suppression', ev("Donnees.chants().length") == 4)
     # Cercle et métronome
     ev("Metro.regler({bpm:240,decompte:false})"); g.click('nav [data-v=cercle]'); g.wait_for_timeout(3300); g.screenshot(path=cap / 'cercle.png', full_page=True)
@@ -75,7 +77,7 @@ with sync_playwright() as p:
     repondre(False); ok('faute reconnue', 'Pas encore' in g.inner_text('#suite') and 'À retenir' in g.inner_text('#suite')); g.wait_for_timeout(200); g.screenshot(path=cap / 'exo-faux.png', full_page=True); ok('à revoir demain', ev("Object.values(Donnees.exos())[0].r===Donnees.plus(Donnees.jour(),1)"))
     g.click('[data-a=kecoute]'); g.click('[data-a=suivant]'); ok('exercice raté remis en fin de série', 'sur 5' in g.inner_text('main'))
     for i in range(4): repondre(True); ok(f'réponse {i + 2} juste', 'Juste' in g.inner_text('#suite'), g.inner_text('main p')); (g.screenshot(path=cap / 'exo.png', full_page=True) if i == 0 else None); g.click('[data-a=suivant]')
-    ok('série finie', '4 sur 5' in g.inner_text('#bulle'), g.inner_text('#bulle')); ok('4 exercices notés', ev("Kx()") == 4); g.reload(); ok('cahier gardé', ev("Object.keys(Donnees.exos()).length") == 4)
+    ok('série finie', '4 sur 5' in g.inner_text('#bulle'), g.inner_text('#bulle')); ok('4 exercices notés', ev("Kx()") == 4); (g.wait_for_timeout(200), g.reload()); ok('cahier gardé', ev("Object.keys(Donnees.exos()).length") == 4)
     ok('copie du cahier par sauvegarde', ev("(()=>{const s=JSON.parse(Donnees.exporter());return Object.keys(Donnees.propre('cahier',s.docs.cahier).ex).length===4&&Object.keys(Donnees.propre('cahier',{maj:1,ex:{'<b>':{n:1,r:'2027-01-01'},'1-1':{n:99,r:'x'}}}).ex).length===0})()"))
     # Trouver le ton
     g.click('nav [data-v=cercle]'); g.click('[data-a=onglet][data-v=ton]')
@@ -141,7 +143,7 @@ with sync_playwright() as p:
     for _ in range(12): g.click('[data-a=gavis][data-v=facile]');
     ok('geste acquis aux deux mains', ev("Methode.acquisGeste(Methode.GESTES[0],Donnees.gestes())"), ev("Donnees.gestes()")); g.click('[data-a=geste][data-v=saut]'); g.click('[data-a=gmain][data-v=G]'); g.wait_for_timeout(50); g.screenshot(path=cap / 'saut.png'); g.click('[data-a=sous][data-v=methode]'); ok('12 règles', g.locator('details').count() == 12); g.screenshot(path=cap / 'methode.png', full_page=True)
     g.click('nav [data-v=cercle]'); g.click('[data-a=onglet][data-v=gammes]'); g.select_option('#s-gamme', 'majeure'); g.click('[data-a=doigts][data-v=D]'); g.locator('.cercle [data-a=ton][data-v="9"]').click(position={'x': 20, 'y': 20}, force=True); s = g.inner_text('#jeu'); ok('doigtés de mi bémol', '3‑1‑2‑3‑4‑1‑2‑3' in s and '3‑2‑1‑4‑3‑2‑1‑3' in s, s); g.screenshot(path=cap / 'doigtes.png', full_page=True); g.select_option('#s-gamme', 'blues'); ok('blues sans doigté', g.locator('[data-a=doigts]').count() == 0)
-    g.reload(); ok('méthode gardée', ev("Donnees.culte().ids.length===2&&Object.keys(Donnees.gestes()).length===2&&Donnees.chants().filter(c=>c.parties.length).length===2"))
+    (g.wait_for_timeout(200), g.reload()); ok('méthode gardée', ev("Donnees.culte().ids.length===2&&Object.keys(Donnees.gestes()).length===2&&Donnees.chants().filter(c=>c.parties.length).length===2"))
     ev("Donnees.importer(JSON.stringify({appli:'touche-piano-v1',docs:{'chant-sale':{maj:9e14,titre:'Sale',notes:'[Do]a',parties:[{n:'<img src=x onerror=window.pirate=1>',x:1,e:0}]}}}))"); ev("(()=>{Donnees.ecrire('culte',{...Donnees.culte(),ids:[...Donnees.culte().ids,'chant-sale']})})()"); g.click('nav [data-v=chants]'); g.click('[data-a=sous][data-v=culte]'); g.locator('.lienc', has_text='Sale').click(); g.click('[data-a=hasard]'); g.click('[data-a=guider]'); g.wait_for_timeout(200); ok('passage sale sans danger', ev("window.pirate") is None and '<img' in ev("document.querySelector('main').innerText+Donnees.lire('chant-sale').parties[0].n")); g.click('[data-a=quitterguide]'); g.click('[data-a=sous][data-v=liste]')
     for w in (320, 390):
         g.set_viewport_size({'width': w, 'height': 800})
@@ -162,14 +164,20 @@ with sync_playwright() as p:
     g2.goto(U); g2.wait_for_timeout(400)
     ok('compte vers appareil', g2.evaluate("Donnees.chants().some(c=>c.titre==='Venu du compte')")); ok('appareil vers compte', g2.evaluate("Object.values(base).some(d=>d.titre==='À toi la gloire')&&!base.acquis.liste['ton0-0']")); ok('état compte', g2.evaluate("Donnees.etat") == 'compte')
     # Installation : service worker, sans internet, puis fichier ouvert directement
-    c3 = b.new_context(viewport={'width': 390, 'height': 844}); g3 = c3.new_page(); g3.on('pageerror', lambda e: err.append(str(e))); g3.goto(U); g3.evaluate("navigator.serviceWorker.ready.then(()=>1)"); g3.evaluate("Donnees.ecrire('chant-hl',{titre:'Hors ligne'})"); c3.set_offline(True); g3.reload(); ok('ouverte sans internet', g3.title() == 'Piano learning' and g3.evaluate("Donnees.chants().length") == 1 and g3.evaluate("document.fonts.load('20px Archivo').then(l=>l.length)") == 1)
+    c3 = b.new_context(viewport={'width': 390, 'height': 844}); g3 = c3.new_page(); g3.on('pageerror', lambda e: err.append(str(e))); g3.goto(U); g3.evaluate("navigator.serviceWorker.ready.then(()=>1)"); g3.evaluate("Donnees.ecrire('chant-hl',{titre:'Hors ligne'})"); c3.set_offline(True); g3.reload(); ok('ouverte sans internet', g3.title() == 'Piano learning' and g3.evaluate("Donnees.chants().length") == 4 and g3.evaluate("document.fonts.load('20px Archivo').then(l=>l.length)") == 1)
     m = json.loads((R / 'appli/manifest.webmanifest').read_text(encoding='utf-8')); ok('manifeste', m['name'] == 'Piano learning' and all((R / 'appli' / i['src']).exists() for i in m['icons']))
     g3.click('nav [data-v=parcours]')
     with g3.expect_download() as d: g3.click('[data-a=fichier]')
     f = cap / 'sauvegarde.txt'; d.value.save_as(f)
-    c4 = b.new_context(viewport={'width': 390, 'height': 844}); g4 = c4.new_page(); g4.on('pageerror', lambda e: err.append(str(e))); g4.goto((R / 'appli/index.html').as_uri()); g4.click('nav [data-v=parcours]'); g4.click('[data-a=importer]'); g4.set_input_files('#i-fichier', f); g4.wait_for_function("document.querySelector('#i-texte').value.length>20"); g4.click('#fimporter [type=submit]'); g4.reload()
-    ok('fichier local : sauvegarde restaurée et gardée', g4.evaluate("Donnees.chants()[0].titre") == 'Hors ligne' and 'installée' in g4.inner_text('main')); g4.click('nav [data-v=metronome]'); g4.evaluate("window.mes=[];Metro.sur('mesure',e=>mes.push(e.t));Metro.regler({bpm:240,decompte:false});0"); g4.click('[data-a=metro]'); g4.wait_for_timeout(2500); ok('fichier local : métronome', g4.evaluate("mes.length") >= 2)
+    c4 = b.new_context(viewport={'width': 390, 'height': 844}); g4 = c4.new_page(); g4.on('pageerror', lambda e: err.append(str(e))); g4.goto((R / 'appli/index.html').as_uri()); g4.click('nav [data-v=parcours]'); g4.click('[data-a=importer]'); g4.set_input_files('#i-fichier', f); g4.wait_for_function("document.querySelector('#i-texte').value.length>20"); g4.click('#fimporter [type=submit]'); g4.wait_for_timeout(200); g4.reload()
+    ok('fichier local : sauvegarde restaurée et gardée', g4.evaluate("Donnees.chants().some(c=>c.titre==='Hors ligne')") and 'installée' in g4.inner_text('main')); g4.click('nav [data-v=metronome]'); g4.evaluate("window.mes=[];Metro.sur('mesure',e=>mes.push(e.t));Metro.regler({bpm:240,decompte:false});0"); g4.click('[data-a=metro]'); g4.wait_for_timeout(2500); ok('fichier local : métronome', g4.evaluate("mes.length") >= 2)
     # Données de départ de l'installation : ajoutées une fois, une suppression reste
     c5 = b.new_context(); g5 = c5.new_page(); g5.route('**/mes-donnees.js', lambda r: r.fulfill(content_type='text/javascript', body="window.MES_DONNEES={appli:'touche-piano-v1',docs:{'chant-a':{maj:5,titre:'Chant A'},'chant-b':{maj:5,titre:'Chant B'}}}")); g5.goto(U); n5 = g5.evaluate("Donnees.chants().length"); g5.evaluate("Donnees.supprimer('chant-a')"); g5.reload(); ok('données de départ', n5 == 2 and g5.evaluate("Donnees.chants().map(c=>c.titre).join()") == 'Chant B')
+    # Bouton Retour : fenêtre, atelier, liste ; accords du passage
+    c6 = b.new_context(viewport={'width': 390, 'height': 844}); g6 = c6.new_page(); g6.on('pageerror', lambda e: err.append(str(e))); g6.goto(U); h1 = lambda: g6.inner_text('h1').replace('\n', ' '); att = lambda: g6.wait_for_timeout(250)
+    ok('3 chants de départ', g6.evaluate("Donnees.chants().length") == 3); g6.click('nav [data-v=chants]'); g6.click('.ouvrir >> nth=0'); ok('zone des accords à toucher', g6.evaluate("Math.min(...[...document.querySelectorAll('.ac')].map(x=>x.getBoundingClientRect().height))") >= 44); g6.go_back(); att(); ok('retour ferme la fenêtre', not g6.evaluate("document.querySelector('#boite').open") and h1() == 'À apprendre')
+    g6.click('.ouvrir >> nth=0'); g6.click('#boite [data-a=atelier]'); att(); s = g6.inner_text('main .carte'); ok('accords du passage', all(x in s for x in ['Mim', 'Do', 'Sol', 'Ré']), s); g6.click('.suite [data-a=voiraccord] >> nth=0'); att(); g6.click('[data-a=retourchant]'); att(); ok('retour à l’atelier', 'Quand Il descend' in h1(), h1())
+    g6.click('[data-a=guider]'); ok('accords pendant la séance', 'Mim' in g6.inner_text('main')); att(); g6.go_back(); att(); ok('retour de la séance', 'Travailler ce passage' in g6.inner_text('main')); g6.reload(); ok('atelier gardé après rechargement', 'Travailler ce passage' in g6.inner_text('main')); g6.click('[data-a=sous][data-v=liste]'); g6.click('[data-a=sous][data-v=methode]'); att(); g6.go_back(); att(); ok('retour à la liste', h1() == 'À apprendre', h1())
+    g6.click('nav [data-v=parcours]'); g6.click('[data-a=importer]'); g6.click('[data-a=fermer]'); att(); ok('fermer garde l’écran', '3 ans pour' in h1(), h1()); g6.click('nav [data-v=jour]'); att(); g6.go_back(); att(); ok('retour à Parcours', '3 ans pour' in h1(), h1())
     ok('aucune erreur dans la page', not err, err); b.close()
 print('Échecs :', echecs); sys.exit(bool(echecs))

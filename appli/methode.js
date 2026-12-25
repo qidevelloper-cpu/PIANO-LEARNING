@@ -12,7 +12,7 @@ const Methode = (() => {
       const cle = acc.join(' '), p = vus.get(cle);
       if (p) { p.x++; continue; }
       const mots = l.replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim();
-      vus.set(cle, { n: ((partie ? partie + ' : ' : '') + (mots || cle)).slice(0, 60), x: 1, d: false, e: 0, v: '' });
+      vus.set(cle, { n: ((partie ? partie + ' : ' : '') + (mots || cle)).slice(0, 60), x: 1, d: false, e: 0, v: '', a: acc });
     }
     return [...vus.values()].slice(0, 40);
   }
@@ -37,6 +37,8 @@ const Methode = (() => {
     for (let a = 1; a <= total && l.length < 40; a += pas) { const b = Math.min(total, a + pas - 1); l.push({ n: a === b ? `Mesure ${a}` : `Mesures ${a} à ${b}`, x: 1, d: false, e: 0, v: '' }); }
     return l;
   }
+  // Accords d'un passage, retrouvés dans la feuille du chant.
+  const accordsDuPassage = (notes, p) => decouper(notes).find(x => x.n === p.n)?.a || [];
   const part = (l, f) => { const t = l.reduce((s, p) => s + p.x, 0); return t ? Math.round(100 * l.filter(f).reduce((s, p) => s + p.x, 0) / t) : 0; };
   // Passage à travailler : pas encore vu aujourd'hui, difficile, déjà commencé, puis l'ordre du chant.
   function prochain(l, auj) {
@@ -141,6 +143,6 @@ const Methode = (() => {
     ['Sans pédale d’abord', 'Apprends sans pédale. Ajoute-la à la fin, en la changeant à chaque accord.', 'Les accords restent clairs dans une salle qui résonne.', 91],
     ['Commence à froid', 'Joue un chant connu dès que tu t’assois, sans échauffement.', 'Au culte, personne ne t’attend pendant que tu t’échauffes.', 111]
   ];
-  return { MARCHES, REGLES, GESTES, DOIGTES, crochets, decouper, parMesures, part, prochain, seance, routine, allure, cleGeste, acquisGeste, gesteDuJour, doigts };
+  return { MARCHES, REGLES, GESTES, DOIGTES, crochets, decouper, accordsDuPassage, parMesures, part, prochain, seance, routine, allure, cleGeste, acquisGeste, gesteDuJour, doigts };
 })();
 if (typeof module !== 'undefined') module.exports = Methode;

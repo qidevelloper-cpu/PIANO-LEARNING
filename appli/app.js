@@ -104,7 +104,7 @@ function boiteChant(id) {
   E.ouvert = id; const h0 = c.ton ? M.hauteur(c.ton) : null, ton = h0 ? M.transposer(c.ton, E.demi, M.enBemols((h0.pc + E.demi + 120) % 12, c.mineur)) + (c.mineur ? ' mineur' : '') : '', acc = /\[[^\]]+\]/.test(c.notes);
   ouvrirBoite(`<div class="l e" style="align-items:flex-start"><h2 style="margin:6px 0 0;font-size:26px;flex:1;overflow-wrap:anywhere">${h(c.titre)}</h2><button class="b c r" data-a="fermer" aria-label="Fermer"><svg class="i" aria-hidden="true" viewBox="0 0 22 22"><path d="M5 5l12 12M17 5L5 17"/></svg></button></div>
   <p class="doux">${c.type}${ton ? ', en ' + h(ton) : ''}. ${c.fois ? `Travaillé ${c.fois} fois` : 'Pas encore travaillé'}${c.revoir ? ', ' + quand(c.revoir) : ''}.</p>
-  ${c.lien ? `<a class="b v" style="margin-top:14px" href="${h(c.lien)}" target="_blank" rel="noopener noreferrer">Voir la vidéo</a>` : ''}
+  ${c.lien ? `<a class="b v" style="margin-top:14px" href="${h(c.lien)}" target="_blank" rel="noopener noreferrer">${c.lien.startsWith('https://accords.app/') ? 'Paroles et vidéo' : 'Voir la vidéo'}</a>` : ''}
   <button class="b" style="width:100%;margin-top:14px;min-height:54px" data-a="atelier">${c.parties.length ? `Atelier : ${Methode.part(c.parties, p => p.e >= 5)} % prêt` : 'Apprendre passage par passage'}</button>
   <h2>Où en es-tu ?</h2>${seg('statut', D.STATUTS.map(x => [x, x]), c.statut, 'Où en es-tu')}
   <h2>Tu viens de le jouer ?</h2><div class="seg"><button data-a="avis" data-v="oublie" style="background:var(--rose)">Oublié</button><button data-a="avis" data-v="difficile" style="background:var(--orange)">Difficile</button><button data-a="avis" data-v="bien" style="background:var(--citron)">Bien</button></div>
@@ -132,7 +132,7 @@ function vueAtelier() {
   W.sel = Math.min(W.sel, c.parties.length - 1); const p = c.parties[W.sel], conseil = Methode.prochain(c.parties, D.jour()), su = Methode.part(c.parties, x => x.e >= 5), tout = c.parties.every(x => x.e >= 5);
   return tete + `<p style="margin:8px 0 14px"><b>${su} %</b> du chant est prêt à deux mains.</p>${ruban(c)}
   <div class="carte" style="margin-top:14px"><h3 style="overflow-wrap:anywhere">${W.sel + 1}. ${h(p.n)}</h3>${p.x > 1 ? `<p class="petit doux">Revient ${p.x} fois dans le chant.</p>` : ''}
-  <ol class="marches">${Methode.MARCHES.map((m, i) => `<li class="${i < p.e ? 'ok' : i === p.e ? 'la' : ''}">${m}</li>`).join('')}</ol>
+  ${accordsPassage(c, p)}<ol class="marches">${Methode.MARCHES.map((m, i) => `<li class="${i < p.e ? 'ok' : i === p.e ? 'la' : ''}">${m}</li>`).join('')}</ol>
   ${p.v === D.jour() ? '<p class="aide" style="font-weight:650">Déjà travaillé aujourd’hui. Il avancera encore cette nuit.</p>' : ''}
   <button class="b" style="width:100%;min-height:56px;font-size:18px;margin-top:12px" data-a="guider">${p.e > 6 ? 'Garder en forme' : 'Travailler ce passage'}, ${Math.max(1, Math.round(Methode.seance(p.e, c.tempo).reduce((s, x) => s + x.s, 0) / 60))} min</button>
   <label class="choix" style="margin-top:8px"><input type="checkbox" data-c="dur" id="w-dur"${p.d ? ' checked' : ''}>Passage difficile</label>${p.e ? '<button class="b c" style="background:var(--clair)" data-a="reculer">Reculer d’une marche</button>' : ''}</div>
@@ -145,6 +145,7 @@ function vueAtelier() {
 }
 const etapeW = () => W.etapes[W.i], resteW = () => W.marche ? Math.max(0, Math.ceil((W.fin - Date.now()) / 1000)) : W.reste;
 const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const accordsPassage = (c, p) => { const l = Methode.accordsDuPassage(c.notes, p); return l.length ? `<div class="suite" style="margin-top:12px" aria-label="Accords du passage">${l.map(a => { const x = M.transposer(a, 0, false); return `<button data-a="voiraccord" data-v="${h(x)}">${h(x)}</button>`; }).join('')}</div>` : ''; };
 function vueGuide() {
   const c = D.lire(E.ouvert), p = c?.parties?.[W.sel]; if (!p) { quitterGuide(); return vueAtelier(); }
   if (W.bilan) return `<h1>Comment c'était ?</h1><p style="margin:10px 0 18px;overflow-wrap:anywhere">Passage ${W.sel + 1}, ${h(p.n)}</p>
@@ -152,7 +153,7 @@ function vueGuide() {
   const x = etapeW(), m = MAINS[x.m];
   return `<div class="l e"><p style="font-weight:700">Étape ${W.i + 1} sur ${W.etapes.length}</p><button class="b c" data-a="quitterguide">Quitter</button></div>
   <div class="mains" aria-label="${m.join(', ')}"><span class="${x.m.includes('G') ? 'on' : ''}">${m[0]}</span><span class="${x.m.includes('D') || x.m === 'T' ? 'on' : ''}">${m[1]}</span></div>
-  <h1 style="margin-top:20px">${h(x.t)}</h1><p style="font-size:19px;margin-top:10px">${h(x.d)}</p>
+  <h1 style="margin-top:20px">${h(x.t)}</h1><p style="font-size:19px;margin-top:10px">${h(x.d)}</p>${Methode.accordsDuPassage(c.notes, p).length ? `<p style="font-size:26px;font-weight:850;margin-top:12px">${Methode.accordsDuPassage(c.notes, p).map(a => h(M.transposer(a, 0, false))).join('&ensp;')}</p>` : ''}
   <div class="bpm" id="w-temps" style="margin:22px 0 16px">${mmss(resteW())}</div>
   <div class="l"><button class="b" style="flex:1;min-height:60px;font-size:18px" data-a="wpause">${W.marche ? 'Pause' : W.reste < x.s ? 'Reprendre' : 'Commencer'}</button><button class="b c" style="flex:1;min-height:60px" data-a="wsuite">Étape suivante</button></div>
   ${x.bpm ? `<button class="b v" style="width:100%;margin-top:10px" data-a="wmetro">${Metro.etat.joue ? 'Couper le métronome' : `Métronome à ${x.bpm}`}</button>` : ''}
@@ -440,13 +441,24 @@ function vueParcours() {
 const DESSIN = { jour: vueJour, chants: vueTravail, cercle: vueCercle, metronome: vueMetro, parcours: vueParcours };
 function dessiner(haut) {
   const f = document.activeElement, cle = f?.id ? '#' + CSS.escape(f.id) : f?.dataset?.a ? `[data-a="${f.dataset.a}"][data-v="${CSS.escape(f.dataset.v || '')}"]` : null;
+  if (location.hash !== adresse()) { if (dessiner.fait) location.hash = adresse(); else history.replaceState(null, '', adresse()); } dessiner.fait = true;
   document.body.dataset.vue = E.vue; const p = $('#page'); p.innerHTML = DESSIN[E.vue]();
   document.querySelectorAll('nav button').forEach(b => b.dataset.v === E.vue ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   $('#mini').hidden = !Metro.etat.joue || E.vue === 'metronome' || E.vue === 'cercle' || (E.vue === 'chants' && ['guide', 'gestes'].includes(W.sous));
   if (haut) { scrollTo(0, 0); p.focus({ preventScroll: true }); } else if (cle && f !== document.activeElement) p.querySelector(cle)?.focus({ preventScroll: true });
 }
-function aller(v) { if (!VUES.includes(v)) v = 'jour'; if (v !== 'chants') { if (W.marche) ACTIONS.wpause(); if (E.avant) Metro.arreter(); } E.vue = v; if (location.hash.slice(1) !== v) location.hash = v; dessiner(true); }
-function ouvrirBoite(html) { const b = $('#boite'), y = b.open ? b.scrollTop : 0; b.innerHTML = html; if (!b.open) b.showModal(); b.scrollTop = y; }
+// Adresse de l'écran : le bouton Retour du téléphone revient à l'écran d'avant.
+const adresse = () => '#' + E.vue + (E.vue !== 'chants' || W.sous === 'liste' ? '' : '/' + W.sous + (W.sous === 'atelier' || W.sous === 'guide' ? '/' + E.ouvert : ''));
+function lireAdresse() {
+  const [v, s, id] = location.hash.slice(1).split('/'); if (!VUES.includes(v)) return false;
+  if (W.sous === 'guide' && s !== 'guide') quitterGuide();
+  E.vue = v; if (v !== 'chants') return true;
+  if (s === 'atelier' || s === 'guide') { const c = D.lire(id); if (c && !c.supprime && c.parties) { E.ouvert = id; W.sous = s === 'guide' && W.etapes ? 'guide' : 'atelier'; } else W.sous = 'liste'; }
+  else W.sous = SOUS.some(x => x[0] === s) ? s : 'liste';
+  if (W.sous === 'gestes') reprendreGeste(); return true;
+}
+function aller(v) { if (!VUES.includes(v)) v = 'jour'; if (v !== 'chants') { if (W.marche) ACTIONS.wpause(); if (E.avant) Metro.arreter(); } E.vue = v; dessiner(true); }
+function ouvrirBoite(html) { const b = $('#boite'), y = b.open ? b.scrollTop : 0; b.innerHTML = html; if (!b.open) { b.showModal(); history.pushState({ boite: 1 }, '', location.href); } b.scrollTop = y; }
 let finBulle; function dire(t, annuler) { clearTimeout(finBulle); E.annuler = annuler || null; const b = $('#bulle'); b.innerHTML = `<span>${h(t)}</span>${annuler ? '<button class="b v" data-a="annuler">Annuler</button>' : ''}`; b.hidden = false; finBulle = setTimeout(() => { b.hidden = true; }, annuler ? 8000 : 3200); }
 const sauverMetro = () => D.ecrire('reglages', { ...D.reglages(), metro: Metro.r });
 function reglerMetro(n, dessin = true) { Metro.regler(n); clearTimeout(reglerMetro.t); reglerMetro.t = setTimeout(sauverMetro, 1200); if (dessin) dessiner(); }
@@ -457,7 +469,7 @@ Metro.sur('etat', () => { if (!Metro.etat.joue) { E.depuis = 0; if (E.avant) { c
 const changerJeu = n => { Object.assign(C, n); if (Metro.etat.joue && C.actif) Metro.arreter(); C.base = C.ton; C.i = 0; C.n = -1; dessiner(); };
 
 const ACTIONS = {
-  vue: v => aller(v), stop: () => Metro.arreter(), fermer: () => $('#boite').close(),
+  vue: v => { if (v === 'chants' && E.vue === v && W.sous !== 'guide') W.sous = 'liste'; aller(v); }, stop: () => Metro.arreter(), fermer: () => $('#boite').close(),
   aller: v => { const b = Programme.blocs.find(x => x.id === v); if (v === 'theorie') { C.onglet = 'cahier'; K.mode = 'accueil'; } else if (v === 'oreille') C.onglet = 'oreille'; else if (v === 'style') C.onglet = 'gammes'; else if (W.sous !== 'guide') W.sous = 'liste'; aller(b.vue); },
   chrono: v => { if (E.chrono?.id === v) E.chrono = null; else { Metro.audio(); E.chrono = { id: v, fin: Date.now() + minutes(Programme.blocs.find(x => x.id === v)) * 6e4 }; } dessiner(); },
   filtre: v => { E.filtre = v; dessiner(); }, nouveau: () => formChant(), coller: boiteColler, ouvrir: v => { E.demi = 0; E.instr = 'Ut'; boiteChant(v); }, modifier: () => formChant(E.ouvert),
@@ -491,9 +503,9 @@ const ACTIONS = {
   garderton: v => { D.ecrire(E.ouvert, { ...D.lire(E.ouvert), ton: v }); boiteChant(E.ouvert); dessiner(); },
   tajout: () => { if (T.liste.length < 24) T.liste.push(NOTES_TON[T.racine] + T.q); dessiner(); }, tote: v => { T.liste.splice(v, 1); dessiner(); }, tvide: () => { T.liste = []; dessiner(); }, tvoir: v => { C.onglet = 'accords'; changerJeu({ ton: +v }); scrollTo(0, 0); },
   dnote: v => { X.pc = +v; X.k = 0; X.basse = ''; sonner(); dessiner(); }, dgenre: v => { X.q = v; X.k = 0; X.basse = ''; sonner(); dessiner(); }, dpos: v => { X.k = +v; sonner(); dessiner(); }, decoute: v => sonner(v === 'arpege'),
-  voiraccord: v => { const a = A.lire(v); if (!a) return; Object.assign(X, { pc: a.pc, q: a.q, k: 0, basse: a.basse === null ? '' : String(a.basse), file: null, retour: E.ouvert }); C.onglet = 'dico'; $('#boite').close(); aller('cercle'); sonner(); if (!a.exact) dire('Accord simplifié : ' + A.faire(a.pc, a.q).nom); },
-  retourchant: () => { const id = X.retour; X.retour = null; X.file = null; W.sous = 'liste'; aller('chants'); boiteChant(id); },
-  travailler: () => { const dem = E.demi, vus = new Set(), f = []; for (const s of accordsDe(D.lire(E.ouvert).notes)) { const a = A.lire(M.transposer(s, dem, false)); if (!a || vus.has(a.pc + a.q)) continue; vus.add(a.pc + a.q); for (let k = 0; k < A.nbPos(a.q); k++) f.push([A.cle(a.pc, a.q, k), 'poser']); } if (!f.length) return; X.retour = E.ouvert; $('#boite').close(); C.onglet = 'dico'; E.vue = 'cercle'; if (location.hash !== '#cercle') location.hash = 'cercle'; defi(f.slice(0, 24)); },
+  voiraccord: v => { const a = A.lire(v); if (!a) return; Object.assign(X, { pc: a.pc, q: a.q, k: 0, basse: a.basse === null ? '' : String(a.basse), file: null, retour: E.ouvert, atelier: W.sous === 'atelier' && !$('#boite').open }); C.onglet = 'dico'; $('#boite').close(); aller('cercle'); sonner(); if (!a.exact) dire('Accord simplifié : ' + A.faire(a.pc, a.q).nom); },
+  retourchant: () => { const atelier = X.atelier; X.atelier = false; if (atelier) { X.file = null; ouvrirAtelier(X.retour); X.retour = null; return; } const id = X.retour; X.retour = null; X.file = null; W.sous = 'liste'; aller('chants'); boiteChant(id); },
+  travailler: () => { const dem = E.demi, vus = new Set(), f = []; for (const s of accordsDe(D.lire(E.ouvert).notes)) { const a = A.lire(M.transposer(s, dem, false)); if (!a || vus.has(a.pc + a.q)) continue; vus.add(a.pc + a.q); for (let k = 0; k < A.nbPos(a.q); k++) f.push([A.cle(a.pc, a.q, k), 'poser']); } if (!f.length) return; X.retour = E.ouvert; $('#boite').close(); C.onglet = 'dico'; E.vue = 'cercle'; defi(f.slice(0, 24)); },
   defi: () => defi(serieAccords()), defiun: () => defi(Array.from({ length: A.nbPos(X.q) }, (_, k) => [A.cle(X.pc, X.q, k), 'poser'])),
   touche: v => { v = +v; Metro.audio(); Metro.note(v, 0, 1.3, .24); if (X.verdict !== null || X.x.type === 'nommer') return; const k = X.touches.indexOf(v); if (k >= 0) X.touches.splice(k, 1); else if (X.touches.length < X.x.p.length) X.touches.push(v); dessiner(); },
   note: v => { Metro.audio(); Metro.note(+v, 0, 1.5, .26); }, dindice: () => { X.indice = true; dessiner(); }, deffacer: () => { X.touches = []; dessiner(); }, dvalider: () => juge(A.juger(X.x.cle, X.touches)), dchoix: v => { X.choisi = v; juge(v === X.x.cle.split('-').slice(0, 2).join('-')); },
@@ -568,11 +580,13 @@ document.addEventListener('submit', e => {
   } else if (f.id === 'fgarder') { D.ecrire(D.nouvelId('rythme-'), { nom: $('#g-nom').value.trim(), metro: { ...Metro.r } }); $('#boite').close(); dessiner(); }
   else if (f.id === 'fimporter') { const n = D.importer($('#i-texte').value); if (n < 0) { $('#i-err').textContent = 'Ce texte n’est pas une sauvegarde de l’appli.'; return; } $('#boite').close(); dessiner(); dire(n ? `${n} élément${n > 1 ? 's' : ''} restauré${n > 1 ? 's' : ''}` : 'Tout était déjà à jour'); }
 });
-addEventListener('hashchange', () => { const v = location.hash.slice(1); if (VUES.includes(v) && v !== E.vue) aller(v); });
+addEventListener('hashchange', () => { if (location.hash !== adresse() && lireAdresse()) dessiner(true); });
+addEventListener('popstate', () => { if ($('#boite').open && !history.state?.boite) $('#boite').close(); });
+$('#boite').addEventListener('close', () => { if (history.state?.boite) history.back(); });
 D.suivre(quoi => { if (quoi === 'etat') { const s = $('#sauve'); if (s) s.textContent = SAUVE[D.etat]; } else { if (D.reglages().metro && !Metro.etat.joue) Metro.regler(D.reglages().metro); if (!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) dessiner(); } });
 // Installation et mode hors ligne : seulement hors de Claude, sur une adresse web.
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); E.invite = e; if (E.vue === 'parcours') dessiner(); });
 if (!DANS_CLAUDE && location.protocol.startsWith('http') && navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => {});
 D.charger(); if (window.MES_DONNEES) D.importer(JSON.stringify(window.MES_DONNEES)); if (D.reglages().metro) Metro.regler(D.reglages().metro);
-E.vue = VUES.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'jour'; dessiner(); D.relier();
+lireAdresse(); dessiner(); D.relier();
 }
