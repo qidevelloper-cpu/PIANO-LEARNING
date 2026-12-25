@@ -1,12 +1,13 @@
-# Touche, mon piano
+# Piano learning
 
 **Créé par Daniel Noufe**
 
 Appli personnelle pour apprendre le piano en 3 ans : accompagner les chants du culte, avec du classique, du jazz, du reggae et les pentatoniques.
 
 ## Ouvrir l'appli
-- En ligne, privé : https://claude.ai/artifact/FBH78p5c8EaNdA8ByeSh7D
-- Sur l'ordinateur : `python3 -m http.server -d appli`, puis http://localhost:8000. Les données restent alors dans ce navigateur.
+- Sur Windows : `installer/Installer-Piano-learning.cmd`, placé à côté du dossier `appli/`. Il copie l'appli et crée un raccourci.
+- Sur tout ordinateur : ouvrir `appli/index.html`. L'appli marche sans internet.
+- Les données restent sur chaque appareil. Pour les passer d'un appareil à l'autre : Parcours, puis « Garder en fichier » et « Restaurer ».
 
 ## Fichiers de `appli/`
 | Fichier | Rôle |
@@ -20,6 +21,8 @@ Appli personnelle pour apprendre le piano en 3 ans : accompagner les chants du c
 | `methode.js` | Passages, séances guidées, culte, gestes, doigtés |
 | `metronome.js` | Métronome et sons |
 | `programme.js` | 6 semestres |
+| `mes-donnees.js` | Vide ici. L'installation personnelle y met les chants |
+| `sw.js`, `manifest.webmanifest` | Installation et mode sans internet |
 
 ## Tester
 ```
@@ -30,6 +33,8 @@ pip install playwright
 python3 tests/test.py
 ```
 `test.py` utilise Google Chrome dans `/usr/bin/google-chrome`. 0 échec attendu.
+
+Après chaque changement dans `appli/` : `python3 tools/version.py`. Sinon, les appareils installés gardent l'ancienne version.
 
 ## Règles
 - Pas de paroles de chants, de livres PDF, de clé ni de mot de passe dans ce dépôt.

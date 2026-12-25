@@ -1,0 +1,15 @@
+"""Écrit la version du mode hors ligne d'après le contenu des fichiers. Usage : python3 tools/version.py [--verifier]"""
+import hashlib, re, sys
+from pathlib import Path
+A = Path(__file__).resolve().parent.parent / 'appli'; SW = A / 'sw.js'
+
+def version(texte):
+    fichiers = [f for f in re.findall(r"'([\w./-]+\.\w+)'", texte.split('FICHIERS')[1].split(']')[0])]
+    h = hashlib.sha256()
+    for f in fichiers: h.update(f.encode()); h.update((A / f).read_bytes())
+    return 'piano-' + h.hexdigest()[:10]
+
+t = SW.read_text(encoding='utf-8'); v = version(t)
+if '--verifier' in sys.argv:
+    juste = f"VERSION = '{v}'" in t; print('version à jour' if juste else 'version périmée : lance python3 tools/version.py'); sys.exit(not juste)
+SW.write_text(re.sub(r"VERSION = '[^']*'", f"VERSION = '{v}'", t), encoding='utf-8'); print(v)

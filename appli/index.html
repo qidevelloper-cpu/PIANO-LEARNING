@@ -4,10 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="author" content="Daniel Noufe">
-<title>Touche, mon piano</title>
+<title>Piano learning</title>
 <meta name="claude:search" content="Appli d'apprentissage du piano en français : séance du jour à cocher, répertoire de chants avec liens vidéo et révision espacée, cercle des quintes interactif avec accords, renversements, progressions et gammes, métronome complet, 211 exercices sur le cercle avec correction, dictionnaire de 384 accords avec tous leurs renversements et entraînement au clavier, recherche du ton d'un chant, programme sur 3 ans. Style coloré noir, vert citron et violet, pensé pour le téléphone.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Caveat+Brush&display=swap">
+<meta name="theme-color" content="#141216">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
 <style>
+@font-face{font-family:Archivo;src:url(polices/archivo.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+@font-face{font-family:'Caveat Brush';src:url(polices/caveat-brush.woff2) format('woff2');font-display:swap}
 :root{color-scheme:light;--noir:#141216;--citron:#D3FF3D;--violet:#B983FF;--orange:#FF9F45;--rose:#FF8CC3;--clair:#F1F0F4;--gris:#5C5863;--fond:var(--noir);--encre:#fff}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:16px}
@@ -83,6 +88,7 @@ body[data-vue=chants] main .b.c{background:#fff}
 <script src="cahier.js"></script>
 <script src="accords.js"></script>
 <script src="methode.js"></script>
+<script src="mes-donnees.js"></script>
 <script src="donnees.js"></script>
 <script src="app.js"></script>
 </body>

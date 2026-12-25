@@ -432,7 +432,8 @@ function vueParcours() {
   <h2>Les 6 semestres</h2>${Programme.semestres.map((s, i) => { const n = s.buts.filter((_, k) => ac[`s${i}-${k}`]).length; return `<details style="--c:${col[i]}"${i === r.semestre ? ' open' : ''}><summary>${i + 1}. ${h(s.t)} <span class="petit">(${n}/${s.buts.length})</span></summary><div>${s.buts.map((b, k) => `<label class="choix"><input type="checkbox" data-c="acquis" data-v="s${i}-${k}" id="s${i}-${k}"${ac[`s${i}-${k}`] ? ' checked' : ''}><span><b>${b[0]}</b> ${h(b[1])}</span></label>`).join('')}</div></details>`; }).join('')}
   <p style="margin-top:14px">Tous les accords de l'appli tiennent sur un clavier de 61 touches. Tu pourras donc jouer sur celui de ton église.</p>
   <h2>Mon temps par jour</h2>${seg('duree', [[30, '30 min'], [60, '1 heure'], [120, '2 heures']], r.duree, 'Temps par jour')}
-  <h2>Mes données</h2><p id="sauve">${SAUVE[D.etat]}</p><div class="l" style="margin-top:12px"><button class="b v" data-a="exporter">Copier ma sauvegarde</button><button class="b c" data-a="importer">Restaurer</button></div>${SIGNATURE}`;
+  <h2>Mes données</h2><p id="sauve">${SAUVE[D.etat]}</p><div class="l" style="margin-top:12px"><button class="b v" data-a="exporter">Copier ma sauvegarde</button><button class="b c" data-a="importer">Restaurer</button>${DANS_CLAUDE ? '' : '<button class="b c" data-a="fichier">Garder en fichier</button>'}</div>
+  ${DANS_CLAUDE ? '' : `<h2>Sur cet appareil</h2>${E.invite ? '<button class="b v" data-a="installer">Installer Piano learning</button>' : `<p>${installee() ? 'L’appli est installée. Elle marche sans internet.' : 'Pour l’installer : menu du navigateur, puis « Installer » ou « Sur l’écran d’accueil ».'}</p>`}`}${SIGNATURE}`;
 }
 
 /* Affichage */
@@ -512,7 +513,9 @@ const ACTIONS = {
   semaine: v => { const r = D.reglages(), n = r.semaine + +v; D.ecrire('reglages', n > 25 ? { ...r, semestre: 1 } : { ...r, semaine: Math.max(0, n) }); dessiner(); },
   semestre: v => { const r = D.reglages(); D.ecrire('reglages', { ...r, semestre: r.semestre + +v }); dessiner(); }, duree: v => { D.ecrire('reglages', { ...D.reglages(), duree: +v }); dessiner(); },
   exporter: async () => { const t = D.exporter(); try { await navigator.clipboard.writeText(t); dire('Copié. Colle-la dans une note à toi.'); } catch { ouvrirBoite(`<h2 style="margin-top:0">Ma sauvegarde</h2><p>Copie tout ce texte dans une note.</p><textarea rows="8" readonly aria-label="Sauvegarde" style="margin:12px 0">${h(t)}</textarea><button class="b" data-a="fermer">Fermer</button>`); } },
-  importer: () => ouvrirBoite(`<form id="fimporter"><h2 style="margin-top:0">Restaurer</h2><p>Colle ta sauvegarde. Rien n'est effacé : la version la plus récente de chaque élément est gardée.</p><textarea id="i-texte" rows="8" required aria-label="Sauvegarde à coller" style="margin-top:12px"></textarea><p id="i-err" role="alert" style="color:#B00020;font-weight:650"></p><div class="l" style="margin-top:14px"><button class="b" type="submit">Restaurer</button><button class="b c" type="button" data-a="fermer">Annuler</button></div></form>`)
+  installer: async () => { const i = E.invite; E.invite = null; await i?.prompt(); dessiner(); },
+  fichier: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([D.exporter()], { type: 'text/plain' })); a.download = `Piano-learning-sauvegarde-${D.jour()}.txt`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); dire('Sauvegarde mise dans tes téléchargements'); },
+  importer: () => ouvrirBoite(`<form id="fimporter"><h2 style="margin-top:0">Restaurer</h2><p>Colle ta sauvegarde. Rien n'est effacé : la version la plus récente de chaque élément est gardée.</p><label class="champ">Choisir un fichier de sauvegarde<input type="file" id="i-fichier" accept=".txt,.json,text/plain"></label><textarea id="i-texte" rows="6" required aria-label="Sauvegarde à coller" style="margin-top:12px"></textarea><p id="i-err" role="alert" style="color:#B00020;font-weight:650"></p><div class="l" style="margin-top:14px"><button class="b" type="submit">Restaurer</button><button class="b c" type="button" data-a="fermer">Annuler</button></div></form>`)
 };
 // Un chant su garde une date de révision, pour ne pas l'oublier.
 function marquer(id, statut, c) { D.ecrire(id, { ...c, statut, ...(statut === 'Su' && !c.revoir ? { niveau: 2, revoir: D.plus(D.jour(), c.frequence || 7) } : {}) }); }
@@ -536,6 +539,7 @@ document.addEventListener('change', e => {
   else if (t.dataset.c === 'su') { const c = D.lire(v); marquer(v, t.checked ? 'Su' : 'En cours', c); dessiner(); if (t.checked) dire('Su. ' + quand(D.lire(v).revoir)); }
   else if (t.dataset.c === 'acquis') { D.cocher(v, t.checked); const o = [...document.querySelectorAll('details')].map(d => d.open); dessiner(); document.querySelectorAll('details').forEach((d, i) => { d.open = o[i]; }); }
   else if (t.dataset.c === 'dur') { D.noterPartie(E.ouvert, W.sel, { d: t.checked }); dessiner(); }
+  else if (t.id === 'i-fichier') { const f = t.files[0]; if (f && f.size < 5e6) f.text().then(x => { $('#i-texte').value = x; }); else if (f) $('#i-err').textContent = 'Ce fichier est trop gros pour une sauvegarde.'; }
   else if (t.id === 'w-tempo') { D.ecrire(E.ouvert, { ...D.lire(E.ouvert), tempo: +t.value ? Math.min(300, Math.max(20, +t.value)) : 0 }); dessiner(); }
   else if (t.id === 'c-date') ecrireCulte({ date: t.value }); else if (t.id === 'c-ajout') { if (t.value) ecrireCulte({ ids: [...D.culte().ids, t.value] }); }
   else if (t.dataset.c === 'metro') reglerMetro({ [v]: t.checked });
@@ -546,6 +550,7 @@ document.addEventListener('change', e => {
   else if (t.dataset.m && t.type !== 'range') reglerMetro({ [t.dataset.m]: t.dataset.m === 'son' ? t.value : +t.value });
 });
 const lireForm = () => ({ titre: $('#f-titre').value, lien: $('#f-lien').value, type: $('#f-type').value, ton: $('#f-ton').value, mineur: $('#f-mineur').checked, frequence: +$('#f-freq').value, notes: $('#f-notes').value });
+const DANS_CLAUDE = !!window.claude, installee = () => matchMedia('(display-mode: standalone)').matches || location.protocol === 'file:';
 const SIGNATURE = '<p class="main" style="font-size:22px;text-align:center;margin-top:34px">Créé par Daniel Noufe</p>';
 document.addEventListener('submit', e => {
   e.preventDefault(); const f = e.target;
@@ -565,6 +570,9 @@ document.addEventListener('submit', e => {
 });
 addEventListener('hashchange', () => { const v = location.hash.slice(1); if (VUES.includes(v) && v !== E.vue) aller(v); });
 D.suivre(quoi => { if (quoi === 'etat') { const s = $('#sauve'); if (s) s.textContent = SAUVE[D.etat]; } else { if (D.reglages().metro && !Metro.etat.joue) Metro.regler(D.reglages().metro); if (!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) dessiner(); } });
-D.charger(); if (D.reglages().metro) Metro.regler(D.reglages().metro);
+// Installation et mode hors ligne : seulement hors de Claude, sur une adresse web.
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); E.invite = e; if (E.vue === 'parcours') dessiner(); });
+if (!DANS_CLAUDE && location.protocol.startsWith('http') && navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => {});
+D.charger(); if (window.MES_DONNEES) D.importer(JSON.stringify(window.MES_DONNEES)); if (D.reglages().metro) Metro.regler(D.reglages().metro);
 E.vue = VUES.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'jour'; dessiner(); D.relier();
 }
