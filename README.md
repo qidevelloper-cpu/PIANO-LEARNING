@@ -41,6 +41,7 @@ Pour les paroles et les cours sur le téléphone : télécharger `prive/Mes-donn
 node tests/methode.js
 node tests/cahier.js
 node tests/accords.js
+node tests/gammes.js
 pip install playwright
 python3 tests/test.py
 ```
