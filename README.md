@@ -31,6 +31,8 @@ Pour les paroles et les cours sur le téléphone : télécharger `prive/Mes-donn
 | `accords.js` | 384 accords, 1452 positions |
 | `cahier.js` | 211 exercices sur le cercle des quintes |
 | `methode.js` | Passages, séances guidées, culte, gestes, doigtés |
+| `objectifs.js` | Jauges des 61 objectifs, notes à lire, oreille |
+| `voix.js` | Lecture à voix haute avec la voix du téléphone |
 | `metronome.js` | Métronome et sons |
 | `programme.js` | 6 semestres |
 | `mes-donnees.js` | Chants de départ avec paroles. Fait par `node tools/chants_publics.js prive/chants` |
@@ -42,6 +44,8 @@ node tests/methode.js
 node tests/cahier.js
 node tests/accords.js
 node tests/gammes.js
+node tests/objectifs.js
+node tests/ton-voix.js
 pip install playwright
 python3 tests/test.py
 ```
