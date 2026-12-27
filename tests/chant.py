@@ -27,7 +27,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--autoplay-policy=no-user-gesture-required', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', f'--use-file-for-fake-audio-capture={son}'])
     err = []
     def page(l=390, init='', **k):
-        c = b.new_context(viewport={'width': l, 'height': 844}, device_scale_factor=2, **k); c.route('**/mes-donnees.js', lambda r: r.fulfill(content_type='text/javascript', body='')); init and c.add_init_script(init)
+        c = b.new_context(viewport={'width': l, 'height': 844}, device_scale_factor=2, **k); c.route('**/mes-donnees.js*', lambda r: r.fulfill(content_type='text/javascript', body='')); init and c.add_init_script(init)
         g = c.new_page(); g.on('pageerror', lambda e: err.append(str(e))); g.goto(U); g.evaluate("c=>Donnees.ecrire('chant-t',{...c,parties:Methode.decouper(c.notes)})", CHANT); return g
     g = page(); ev = g.evaluate; t = lambda n=120: g.wait_for_timeout(n); main = lambda: g.inner_text('main'); va = lambda x: (ev(f"location.hash='#{x}'"), t())
     ev("window.NOTES=[];const n0=Metro.note;0"); joue = lambda: ev('Jeu.joue'); lit = lambda x: ev(f"Donnees.lire('chant-t').{x}")
@@ -36,7 +36,7 @@ with sync_playwright() as p:
     g.click('[data-jeu=prog]'); t(300); ok('le passage se joue', joue() and g.inner_text('[data-jeu=prog]') == 'Arrêter' and 'Do' in g.inner_text('#j-vue')); t(2100); ok('accord allumé', g.locator('.joue-ici').all_inner_texts() == ['Fa\nIV'], g.locator('.joue-ici').all_inner_texts())
     g.screenshot(path=cap / 'chant-progression.png', full_page=True); g.wait_for_function('!Jeu.joue', timeout=9000); ok('arrêt à la fin', g.inner_text('[data-jeu=prog]') == 'Écouter')
     g.click('[data-a=ptout][data-v="1"]'); g.click('[data-jeu=prog]'); t(200); ok('tout le chant se joue', joue()); g.click('nav [data-v=jour]'); t(); ok('silence en quittant', not joue()); va('chants/atelier/chant-t')
-    g.click('[data-jeu=prog]'); ev('Metro.demarrer()'); t(); ok('le métronome coupe la progression', not joue()); ev('Metro.arreter()'); g.click('[data-a=ptempo][data-v="4"]'); g.select_option('#p-temps', '2'); ok('tempo et durée gardés', lit('tempo') == 124 and lit('temps') == 2); g.select_option('#p-temps', '4')
+    g.click('[data-jeu=prog]'); ev('Metro.demarrer()'); t(); ok('le métronome coupe la progression', not joue()); ev('Metro.arreter()'); g.click('[data-a=ptempo][data-v="4"]'); g.select_option('#p-temps', '2'); ok('tempo et durée gardés', lit('tempo') == 124 and lit('temps') == 2); g.click('[data-jeu=prog]'); t(200); r = g.locator('main [data-c=ptempo]'); r.fill('150'); t(200); ok('la barre change le tempo pendant l’écoute', joue() and lit('tempo') == 150 and g.inner_text('main [data-t=bpm]') == '150', lit('tempo')); g.click('[data-jeu=prog]'); ev("window.H=performance.now();performance.now=()=>H;0"); [(g.click('main [data-a=ptaper]'), ev('H+=600')) for _ in range(5)]; ok('tempo tapé', lit('tempo') == 100, lit('tempo')); ev('delete performance.now;0'); g.select_option('#p-temps', '4')
     va('chants'); g.click('.ouvrir'); t(); g.click('[data-jeu=boite]'); t(300); ok('accords joués dans les paroles', joue() and g.locator('.grille .joue-ici').inner_text().strip().startswith('Do')); g.screenshot(path=cap / 'chant-feuille.png')
     g.click('#boite [data-a=demi][data-v="1"]'); g.keyboard.press('Escape'); t(); ok('fermer arrête le son', not joue())
     # Idées

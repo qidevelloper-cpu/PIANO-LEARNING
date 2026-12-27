@@ -15,7 +15,7 @@ getCurrentTime(){return this.t}getDuration(){return 106}getVideoData(){return{ti
 I = 'dQw4w9WgXcQ'
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--autoplay-policy=no-user-gesture-required']); err = []
-    c = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2); c.route('**/mes-donnees.js', lambda r: r.fulfill(content_type='text/javascript', body='')); reseau = [True]
+    c = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2); c.route('**/mes-donnees.js*', lambda r: r.fulfill(content_type='text/javascript', body='')); reseau = [True]
     c.route('https://www.youtube.com/**', lambda r: r.fulfill(content_type='text/javascript', body=YT) if reseau[0] else r.abort())
     g = c.new_page(); g.on('pageerror', lambda e: err.append(str(e))); g.goto(U); ev = g.evaluate; w = lambda n=150: g.wait_for_timeout(n); m = lambda: g.inner_text('main'); f = lambda x: ev(f"Donnees.videos().find(v=>v.yt==='{I}').{x}"); d = lambda: ev('YTS.at(-1).t')
     ev("location.hash='#chants'"); w(); g.click('[data-a=vajout]'); g.screenshot(path=cap / 'video-ajout.png'); g.fill('#v-lien', 'https://exemple.com/x'); g.click('#fvideo [type=submit]'); ok('mauvais lien refusé', 'pas un lien' in g.inner_text('#v-err'))
@@ -29,6 +29,14 @@ with sync_playwright() as p:
     g.click('[data-a=vavis][data-v=bien]'); w(300); ok('bien : jauge et partie suivante', f('parties')[0]['e'] == 1 and 'main droite' in g.inner_text('h1') and abs(d() - 12) < 1, (f('parties')[0], g.inner_text('h1'), d())); g.go_back(); w(); ok('retour du téléphone', 'Travailler' in m() or 'Continuer' in m(), g.url)
     g.reload(); w(); ok('gardé après rechargement', f('parties')[0]['e'] == 1); g.click('[data-a=vtravail][data-v="1"] >> nth=0'); w(300); g.click('[data-a=vjouer]'); w(); ev('Metro.demarrer()'); w(); ev('Metro.arreter()'); g.click('nav [data-v=jour]'); w(); ok('vidéo fermée en quittant', ev('YTS.at(-1).mort'))
     ev("location.hash='#chants'"); w(); ok('dans ma liste', 'Mes vidéos' in m() and '5 parties' in m()); g.click('[data-a=vajout]'); g.fill('#v-lien', f'https://www.youtube.com/watch?v={I}'); g.click('#fvideo [type=submit]'); w(); ok('même vidéo : pas de double', ev('Donnees.videos().length') == 1)
+    # Corriger une partie pendant le travail, et couleurs
+    ev(f"location.hash='#chants/video/'+Donnees.videos().find(v=>v.yt==='{I}').id+'/2'"); w(400); av = f('parties'); fond = lambda: ev("getComputedStyle(document.body).backgroundColor"); ok('écran à la couleur de la partie', fond() == 'rgb(143, 211, 255)', fond()); nb = ev('YTS.length'); g.click('[data-a=vregler][data-v="b+"]'); w(); ap = f('parties'); ok('fin + : la voisine suit', ap[1]['b'] == av[1]['b'] + 2 == ap[2]['a'] and ap[2]['b'] == av[2]['b'] and ap[1]['e'] == av[1]['e'], ap); ok('on entend le bord changé, sans recharger', abs(d() - ap[1]['b'] + 3) < 1 and ev('YTS.length') == nb, d())
+    g.click('[data-a=vsaute][data-v="1"]'); g.click('[data-a=vregler][data-v="a-"]'); w(); ap = f('parties'); ok('début − : la précédente suit', ap[1]['a'] == av[1]['a'] - 1 == ap[0]['b'], ap); g.click('[data-a=vsaute][data-v="5"]')
+    for _ in range(6): g.click('[data-a=vregler][data-v="b-"]')
+    ok('jamais moins de 2 secondes', f('parties')[1]['b'] - f('parties')[1]['a'] == 2 and 'au moins 2 secondes' in g.inner_text('#bulle')); g.screenshot(path=cap / 'video-corriger.png', full_page=True); ev(f"location.hash='#chants/video/'+Donnees.videos().find(v=>v.yt==='{I}').id"); w(); ok('couleur rendue', fond() == 'rgb(241, 240, 244)' and g.locator('.v-carte').count() == 5, fond())
+    # La vidéo dans le chant
+    ev(f"Donnees.ecrire('chant-u',{{titre:'Chant relié',notes:'[Do]a [Fa]b'}})"); ev("location.hash='#chants'"); w(); g.locator('.ouvrir', has_text='Chant relié').click(); ok('pas de bouton sans vidéo', g.locator('#boite [data-a=ongletvideo]').count() == 0); g.click('#boite [data-a=atelier]'); w(); g.click('[data-a=ongletvideo]'); w(); g.select_option('#v-lier', label='Tuto gospel facile'); w(); ok('vidéo reliée au chant', f('chant') == 'chant-u' and '/films/chant-u' in g.url and g.locator('.v-carte').count() == 5, g.url); g.screenshot(path=cap / 'chant-video.png', full_page=True)
+    g.click('.v-carte >> nth=2'); w(400); ok('partie travaillée depuis le chant', 'Partie 3 sur 5' in m() and abs(d() - f('parties')[2]['a']) < 1, d()); g.click('[data-a=vparties]'); w(); g.click('[data-a=vchant]'); w(); ok('retour au chant', 'Chant relié' in m()); ev("location.hash='#chants'"); w(); g.locator('.ouvrir', has_text='Chant relié').click(); g.click('#boite [data-a=ongletvideo]'); w(); ok('depuis la fiche du chant', 'Continuer' in m()); ev("Donnees.supprimer('chant-u')"); g.reload(); w(); ok('chant supprimé : pas de plantage', 'À apprendre' in m()); ev(f"location.hash='#chants/video/'+Donnees.videos()[0].id"); w()
     # Refus de YouTube, puis coupure d'internet
     for code, mot in ((150, 'interdit'), (100, 'retirée')): ev(f'window.CODE={code}'); g.click('[data-a=vliste],[data-a=vparties]'); w(); ev(f"location.hash='#chants/video/'+Donnees.videos()[0].id+'/1'"); w(400); ok(f'refus {code} expliqué', mot in g.inner_text('#v-ecran'), g.inner_text('#v-ecran'))
     reseau[0] = False; g.reload(); w(400); ok('sans internet : expliqué', 'demande internet' in g.inner_text('#v-ecran')); reseau[0] = True; g.click('[data-a=vreessayer]'); w(400); ok('réessayer marche', g.locator('#v-ecran iframe').count() == 1)
@@ -55,6 +63,7 @@ with sync_playwright() as p:
                 for y in (['egal', 'main', 'chapitres', 'silence'] if x == '/couper' else ['']):
                     if y and not g.locator(f'[data-a=vchoix][data-v={y}]').count(): continue
                     y and g.click(f'[data-a=vchoix][data-v={y}]'); z = ev(boite); (z[0] > 0 or z[1] or z[2] or z[3]) and mal.append((l, x, y, z))
+        ev("location.hash='#chants/films/chant-t'"); w(); z = ev(boite); (z[0] > 0 or z[1] or z[2] or z[3]) and mal.append((l, 'films', z))
         ev("location.hash='#chants'"); w(); z = ev(boite); (z[0] > 0 or z[1] or z[2]) and mal.append((l, 'liste', z))
     ok('rien ne déborde', not mal, mal[:4]); ok('aucune erreur dans la page', not err, err); b.close()
 print('Échecs :', echecs); sys.exit(bool(echecs))

@@ -21,7 +21,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--autoplay-policy=no-user-gesture-required']); f = b.new_page()
     for n, x in F.items(): f.set_content('<meta charset=utf-8>' + x); f.pdf(path=T / f'{n}.pdf', format='A4', print_background=True)
     (T / 'faux.pdf').write_bytes(b'pas un pdf'); err = []
-    ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2); ctx.route('**/mes-donnees.js', lambda r: r.fulfill(content_type='text/javascript', body='')); g = ctx.new_page(); g.on('pageerror', lambda e: err.append(str(e))); g.goto(U); ev = g.evaluate; bo = lambda: g.inner_text('#boite')
+    ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2); ctx.route('**/mes-donnees.js*', lambda r: r.fulfill(content_type='text/javascript', body='')); g = ctx.new_page(); g.on('pageerror', lambda e: err.append(str(e))); g.goto(U); ev = g.evaluate; bo = lambda: g.inner_text('#boite')
     ok('pdf.js pas chargé au départ', not ev("performance.getEntriesByType('resource').some(r=>r.name.includes('/pdf/'))")); ev("location.hash='#chants'"); g.wait_for_timeout(150)
     def donne(*l):
         if g.locator('#boite[open]').count(): g.keyboard.press('Escape')

@@ -10,7 +10,7 @@ U = f'http://127.0.0.1:{srv.server_port}/'
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome'); g = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2).new_page()
     # Les tests partent d'une liste vide : les chants de départ sont remplacés par ceux de ce script.
-    g.route('**/mes-donnees.js', lambda r: r.fulfill(content_type='text/javascript', body=''))
+    g.route('**/mes-donnees.js*', lambda r: r.fulfill(content_type='text/javascript', body=''))
     g.goto(U)
     g.evaluate("""()=>{const j=Donnees.jour(),a=(t,x)=>{const id=Donnees.nouvelId('chant-');Donnees.ecrire(id,{titre:t,cree:j,...x});return id};
       a('À toi la gloire',{ton:'Do',lien:'https://example.org/a',statut:'En cours',revoir:j,vu:j,fois:2});a('Menuet en sol, Petzold',{type:'Classique',ton:'Sol',statut:'En cours',revoir:Donnees.plus(j,3)});a('Grand Dieu, nous te bénissons',{ton:'Fa',statut:'Su',revoir:Donnees.plus(j,9)});a('Blues en do',{type:'Jazz',ton:'Do',lien:'https://example.org/b'});a('Rythme reggae lent',{type:'Reggae',ton:'La',mineur:true});

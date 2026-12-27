@@ -17,7 +17,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--autoplay-policy=no-user-gesture-required'])
     c = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2); g = c.new_page(); g.route('**/fonts.g*', lambda r: r.abort())
     # Les tests partent d'une liste vide, sauf ceux des données de départ.
-    c.route('**/mes-donnees.js', lambda r: r.fulfill(content_type='text/javascript', body=''))
+    c.route('**/mes-donnees.js*', lambda r: r.fulfill(content_type='text/javascript', body=''))
     err = []; g.on('pageerror', lambda e: err.append(str(e)))
     U = f'http://127.0.0.1:{srv.server_port}/'; g.goto(U); ev = g.evaluate
     # Théorie
@@ -172,7 +172,7 @@ with sync_playwright() as p:
     c4 = b.new_context(viewport={'width': 390, 'height': 844}); g4 = c4.new_page(); g4.on('pageerror', lambda e: err.append(str(e))); g4.goto((R / 'appli/index.html').as_uri()); g4.click('nav [data-v=parcours]'); g4.click('[data-a=importer]'); g4.set_input_files('#i-fichier', f); g4.wait_for_function("document.querySelector('#i-texte').value.length>20"); g4.click('#fimporter [type=submit]'); g4.wait_for_timeout(200); g4.reload()
     ok('fichier local : sauvegarde restaurée et gardée', g4.evaluate("Donnees.chants().some(c=>c.titre==='Hors ligne')") and 'installée' in g4.inner_text('main')); g4.click('nav [data-v=metronome]'); g4.evaluate("window.mes=[];Metro.sur('mesure',e=>mes.push(e.t));Metro.regler({bpm:240,decompte:false});0"); g4.click('[data-a=metro]'); g4.wait_for_timeout(2500); ok('fichier local : métronome', g4.evaluate("mes.length") >= 2)
     # Données de départ de l'installation : ajoutées une fois, une suppression reste
-    c5 = b.new_context(); g5 = c5.new_page(); g5.route('**/mes-donnees.js', lambda r: r.fulfill(content_type='text/javascript', body="window.MES_DONNEES={appli:'touche-piano-v1',docs:{'chant-a':{maj:5,titre:'Chant A'},'chant-b':{maj:5,titre:'Chant B'}}}")); g5.goto(U); n5 = g5.evaluate("Donnees.chants().length"); g5.evaluate("Donnees.supprimer('chant-a')"); g5.reload(); ok('données de départ', n5 == 2 and g5.evaluate("Donnees.chants().map(c=>c.titre).join()") == 'Chant B')
+    c5 = b.new_context(); g5 = c5.new_page(); g5.route('**/mes-donnees.js*', lambda r: r.fulfill(content_type='text/javascript', body="window.MES_DONNEES={appli:'touche-piano-v1',docs:{'chant-a':{maj:5,titre:'Chant A'},'chant-b':{maj:5,titre:'Chant B'}}}")); g5.goto(U); n5 = g5.evaluate("Donnees.chants().length"); g5.evaluate("Donnees.supprimer('chant-a')"); g5.reload(); ok('données de départ', n5 == 2 and g5.evaluate("Donnees.chants().map(c=>c.titre).join()") == 'Chant B')
     # Bouton Retour : fenêtre, atelier, liste ; accords du passage
     c6 = b.new_context(viewport={'width': 390, 'height': 844}); g6 = c6.new_page(); g6.on('pageerror', lambda e: err.append(str(e))); g6.goto(U); h1 = lambda: g6.inner_text('h1').replace('\n', ' '); att = lambda: g6.wait_for_timeout(250)
     ok('3 chants de départ', g6.evaluate("Donnees.chants().length") == 3); g6.click('nav [data-v=chants]'); g6.click('.ouvrir >> nth=0'); ok('zone des accords à toucher', g6.evaluate("Math.min(...[...document.querySelectorAll('.ac')].map(x=>x.getBoundingClientRect().height))") >= 44); g6.go_back(); att(); ok('retour ferme la fenêtre', not g6.evaluate("document.querySelector('#boite').open") and h1() == 'À apprendre')

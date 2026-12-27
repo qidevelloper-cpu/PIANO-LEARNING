@@ -12,7 +12,7 @@ MIDI = (R / 'tests/chant.py').read_text().split('MIDI = """')[1].split('"""')[0]
 CHANT = {'titre': 'Chant test', 'type': 'Culte', 'statut': 'En cours', 'ton': 'Sol', 'tempo': 160, 'temps': 4, 'cree': '2026-12-01', 'notes': 'Intro\n[Do] [Re] [Sol] [Mim]\nCouplet\n[Do]un [La7]deux [Re]trois [Sol]quatre'}
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--autoplay-policy=no-user-gesture-required']); err = []
-    c = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2); c.route('**/mes-donnees.js', lambda r: r.fulfill(content_type='text/javascript', body='')); c.add_init_script(MIDI)
+    c = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2); c.route('**/mes-donnees.js*', lambda r: r.fulfill(content_type='text/javascript', body='')); c.add_init_script(MIDI)
     g = c.new_page(); g.on('pageerror', lambda e: err.append(str(e))); g.goto(U); ev = g.evaluate; w = lambda n=130: g.wait_for_timeout(n); m = lambda: g.inner_text('main'); va = lambda x: (ev(f"location.hash='#{x}'"), w()); dg = lambda s: g.locator(s + ' .dg').all_inner_texts()
     ev("c=>Donnees.ecrire('chant-t',{...c,parties:Methode.decouper(c.notes)})", CHANT); ev("window.SONS=[];const j0=Jeu.lancer;0")
     # Degrés

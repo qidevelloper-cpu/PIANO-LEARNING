@@ -1,0 +1,12 @@
+# Règle des 30 jours
+
+Décidée par Daniel le 27 décembre 2026. Aucune nouveauté dans l'appli jusqu'au 26 janvier 2027.
+
+- Une **panne** se corrige tout de suite.
+- Une **idée** se note dans le cahier de charge. Elle n'est pas codée.
+- Ensuite : une mise à jour par mois, avec 3 idées au maximum, après 20 séances jouées dans le mois.
+- Avant chaque idée, trois questions : m'a-t-elle manqué au piano ? Au moins 3 fois ? Est-ce impossible avec l'appli actuelle ? Un seul « non », et elle attend.
+
+But des 30 jours : jouer « Quand Il descend » à deux mains, du début à la fin.
+
+Première idée conseillée ensuite : le bouton « ? » qui explique chaque technique (photo 8).
