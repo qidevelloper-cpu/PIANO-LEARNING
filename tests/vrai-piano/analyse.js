@@ -1,0 +1,18 @@
+const B=require('./banc.js'),A=require('../../appli/analyse.js');const FS=B.FS;
+const PC={Do:0,Re:2,Mi:4,Fa:5,Sol:7,La:9,Si:11};const lire=s=>{const m=/^(Do|Re|Mi|Fa|Sol|La|Si)(#)?(m)?$/.exec(s);return{pc:(PC[m[1]]+(m[2]?1:0))%12,m:!!m[3]}};
+const notes=(s,k)=>{const{pc,m}=lire(s),t=m?3:4;const h=[pc,pc+t,pc+7].map(x=>{let y=60+x%12;return y>71?y-12:y});return{b:36+pc,d:h}};
+// sections: [accords, style, force]
+function chant(secs,bpm,o){const T=60/bpm;let dur=0;const ev=[],ver=[],cut=[];for(const[l,st,f,sil]of secs){cut.push(dur);for(const s of l){const n=notes(s);ver.push([dur,dur+4*T,s]);if(st==='plaque'){ev.push([dur,[n.b,...n.d],f,4*T])}else if(st==='bat'){ev.push([dur,[n.b],f,4*T]);for(let i=0;i<4;i++)ev.push([dur+i*T,n.d,f,T])}else{ev.push([dur,[n.b],f,4*T]);const q=[0,1,2,1,0,1,2,1];q.forEach((x,i)=>ev.push([dur+i*T/2,[n.d[x]],f,T/2]))}dur+=4*T}dur+=sil||0}
+ const x=new Float32Array(Math.ceil((dur+1)*FS));for(const[t,l,f,d]of ev){const s=B.son(l,{...o,dur:Math.min(4,d+.4),crete:.25*f,bruit:0,desac:o.desac||0});const D=Math.round(t*FS);const F=.08*FS;for(let i=0;i<s.length&&i+D<x.length;i++)x[i+D]+=s[i]*Math.min(1,(s.length-i)/F)}
+ if(o.voix){let ph=0;const base=[67,69,71,74,72,71,69,67];for(let i=0;i<x.length;i++){const t=i/FS,m=base[Math.floor(t/T/2)%8]+.3*Math.sin(2*Math.PI*5.5*t);ph+=2*Math.PI*440*2**((m-69)/12)/FS;let v=0;for(let k=1;k<9;k++)v+=Math.sin(ph*k)/k**1.1;x[i]+=v*o.voix*.12}}
+ if(o.batterie){for(let t=0,k=0;t<dur;t+=T,k++){const D=Math.round(t*FS);for(let i=0;i<.18*FS&&i+D<x.length;i++)x[i+D]+=o.batterie*.3*(k%2?(B.al()-.5)*Math.exp(-i/FS*25):Math.sin(2*Math.PI*60*i/FS)*Math.exp(-i/FS*18))}}
+ for(let i=0;i<x.length;i++)x[i]+=(B.al()-.5)*(o.bruit??.004);return{x,ver,cut,dur:dur+1}}
+const baisse=x=>{const r=FS/A.FREQ,n=Math.floor(x.length/r),y=new Float32Array(n);for(let i=0;i<n;i++){let s=0,c=0;for(let k=Math.floor(i*r);k<(i+1)*r;k++){s+=x[k]||0;c++}y[i]=s/c}return y};
+const A1='Mim Do Sol Re'.split(' '),B1='Do Re Sol Mim'.split(' '),C1='Lam Mim Fa Do'.split(' '),D1='Sol Re Lam Do'.split(' ');
+const S={culte:[[[...A1],'plaque',.4],[[...A1,...A1],'arp',.6],[[...B1,...B1],'bat',1],[[...A1,...A1],'arp',.6],[[...B1,...B1],'bat',1]],autre:[[[...D1,...D1],'arp',.7],[[...C1,...C1],'bat',.9],[[...D1,...D1],'arp',.7],[[...C1,...C1],'bat',.9]],memes:[[[...A1,...A1],'arp',.4],[[...A1,...A1],'bat',1],[[...A1,...A1],'arp',.4],[[...A1,...A1],'bat',1]],tuto:[[[...A1],'plaque',.8,1.5],[[...A1],'arp',.8,1.5],[[...B1],'plaque',.8,1.5],[[...B1],'arp',.8]]};
+const C={propre:{tel:0},desaccorde:{tel:0,desac:-.3},telephone:{tel:2,bruit:.02},voix:{tel:0,voix:.7},groupe:{tel:0,voix:.7,batterie:1}};
+(async()=>{for(const[c,o]of Object.entries(C)){let ok=0,tot=0,su=0,sok=0,vp=0,fp=0,fn=0,nt=0;for(const[n,s]of Object.entries(S)){B.graine(5);const z=chant(s,76,o),t0=Date.now(),l=await A.fichier(baisse(z.x),A.FREQ),a=A.accords(l),p=A.parties(l,z.dur);
+ for(const[d,f,q]of z.ver)for(let t=d+.5;t<f-.2;t+=.25){tot++;const x=a.find(y=>y.a<=t&&t<y.b),w=lire(q),j=x&&x.pc===w.pc&&x.m===w.m;ok+=j;if(x?.sur){su++;sok+=j}}
+ const v=z.cut.slice(1),g=p.map(x=>x.a).slice(1);const m=v.filter(x=>g.some(y=>Math.abs(x-y)<2.2)).length;vp+=m;fn+=v.length-m;fp+=g.length-g.filter(y=>v.some(x=>Math.abs(x-y)<2.2)).length;
+ if(process.argv[2])console.log(n,'vrai',z.cut.map(x=>x.toFixed(0)).join(' '),'| trouvé',p.map(x=>x.a.toFixed(0)+x.n.slice(3)).join(' '),'|',a.slice(0,12).map(x=>x.pc+(x.m?'m':'')+(x.sur?'':'?')).join(' '),Date.now()-t0,'ms')}
+ console.log(c,'accords',Math.round(100*ok/tot)+'%','sûrs',Math.round(100*su/tot)+'%','dont justes',Math.round(100*sok/su)+'%','coupes trouvées',vp+'/'+(vp+fn),'en trop',fp)}})();

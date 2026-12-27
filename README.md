@@ -35,6 +35,10 @@ Pour les paroles et les cours sur le téléphone : télécharger `prive/Mes-donn
 | `ecoute.js` | Reconnaît les notes : micro ou câble USB / MIDI. Le son n'est ni gardé ni envoyé |
 | `jeu.js` | Joue une partition à l'heure exacte |
 | `ecrans-chant.js` | Écrans d'un chant : progression, accords de passage, écoute du piano |
+| `analyse.js` | Son d'une vidéo : changements de musique et accords entendus |
+| `explications.js` | Chaque technique et chaque mot : une image simple, puis les vrais mots |
+| `ecrans-aide.js` | Accueil, recherche, explications, passages difficiles, mode simple |
+| `ecrans-fiche.js`, `faire-pdf.js` | Fiche d'accords d'une vidéo, chant de la liste, PDF |
 | `techniques.js` | 49 techniques en 5 niveaux : ce que joue chaque main, les doigts, le rythme |
 | `ecrans-idees.js` | Idées par niveau et entraînement en 6 étapes |
 | `ecrans-morceau.js` | Idées pour un chant : section, accords, niveaux numérotés, essai à sa place ; et tout le chant |
@@ -68,6 +72,9 @@ python3 tests/test.py
 python3 tests/chant.py
 python3 tests/pdf.py
 python3 tests/films.py
+python3 tests/maj.py
+python3 tests/aide.py
+node tests/explications.js
 python3 tests/idees_ecrans.py
 python3 tests/morceau.py
 ```

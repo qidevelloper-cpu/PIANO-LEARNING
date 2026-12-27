@@ -9,4 +9,4 @@ Décidée par Daniel le 27 décembre 2026. Aucune nouveauté dans l'appli jusqu'
 
 But des 30 jours : jouer « Quand Il descend » à deux mains, du début à la fin.
 
-Première idée conseillée ensuite : le bouton « ? » qui explique chaque technique (photo 8).
+Tout ce qui a été demandé le 27 décembre est codé (version 1.2). La règle commence après cette version.
