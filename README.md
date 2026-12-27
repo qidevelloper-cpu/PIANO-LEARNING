@@ -31,6 +31,10 @@ Pour les paroles et les cours sur le téléphone : télécharger `prive/Mes-donn
 | `accords.js` | 384 accords, 1452 positions |
 | `cahier.js` | 211 exercices sur le cercle des quintes |
 | `methode.js` | Passages, séances guidées, culte, gestes, doigtés |
+| `idees.js` | Accords de passage, arpèges, phrases pentatoniques, partition d'un passage |
+| `ecoute.js` | Reconnaît les notes : micro ou câble USB / MIDI. Le son n'est ni gardé ni envoyé |
+| `jeu.js` | Joue une partition à l'heure exacte |
+| `ecrans-chant.js` | Écrans d'un chant : progression, idées, écoute du piano |
 | `objectifs.js` | Jauges des 61 objectifs, notes à lire, oreille |
 | `voix.js` | Lecture à voix haute avec la voix du téléphone |
 | `metronome.js` | Métronome et sons |
@@ -46,8 +50,11 @@ node tests/accords.js
 node tests/gammes.js
 node tests/objectifs.js
 node tests/ton-voix.js
+node tests/idees.js
+node tests/ecoute.js
 pip install playwright
 python3 tests/test.py
+python3 tests/chant.py
 ```
 `test.py` utilise Google Chrome dans `/usr/bin/google-chrome`. 0 échec attendu.
 
