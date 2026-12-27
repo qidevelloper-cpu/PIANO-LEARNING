@@ -35,9 +35,9 @@ Pour les paroles et les cours sur le téléphone : télécharger `prive/Mes-donn
 | `ecoute.js` | Reconnaît les notes : micro ou câble USB / MIDI. Le son n'est ni gardé ni envoyé |
 | `jeu.js` | Joue une partition à l'heure exacte |
 | `ecrans-chant.js` | Écrans d'un chant : progression, accords de passage, écoute du piano |
-| `techniques.js` | 45 techniques en 5 niveaux : ce que joue chaque main, les doigts, le rythme |
+| `techniques.js` | 49 techniques en 5 niveaux : ce que joue chaque main, les doigts, le rythme |
 | `ecrans-idees.js` | Idées par niveau et entraînement en 6 étapes |
-| `ecrans-morceau.js` | Le chant avec ses idées : chaque accord et chaque place entre deux accords |
+| `ecrans-morceau.js` | Idées pour un chant : section, accords, niveaux numérotés, essai à sa place ; et tout le chant |
 | `feuille.js` | Transforme le texte d'un PDF en paroles, accords et parties |
 | `ecrans-pdf.js` | Ajout d'un chant depuis un PDF |
 | `video.js` | Découpe d'une vidéo : parties égales, chapitres, silences, révisions |

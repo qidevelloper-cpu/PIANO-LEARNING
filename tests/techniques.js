@@ -1,6 +1,6 @@
-// Les 45 techniques, dans les 12 tons. Usage : node tests/techniques.js
+// Les 49 techniques, dans les 12 tons. Usage : node tests/techniques.js
 const M = require('../appli/musique.js'), T = require('../appli/techniques.js'), I = require('../appli/idees.js'); let n = 0, ko = 0; const vus = {}; const ok = (nom, v, vu) => { n++; if (!v) { ko++; const c = nom.split(' ').slice(0, 3).join(' '); if (!vus[c]) { vus[c] = 1; console.log('ECHEC', nom, JSON.stringify(vu)?.slice(0, 260)); } } };
-ok('45 techniques', T.LISTE.length === 45, T.LISTE.length); ok('par niveau', [0, 1, 2, 3, 4].map(k => T.LISTE.filter(x => x.niveau === k).length).join() === '8,9,9,10,9', [0, 1, 2, 3, 4].map(k => T.LISTE.filter(x => x.niveau === k).length)); ok('textes', T.LISTE.every(x => x.dit.length > 20 && x.mains.length > 10));
+ok('49 techniques', T.LISTE.length === 49, T.LISTE.length); ok('par niveau', [0, 1, 2, 3, 4].map(k => T.LISTE.filter(x => x.niveau === k).length).join() === '11,10,9,10,9', [0, 1, 2, 3, 4].map(k => T.LISTE.filter(x => x.niveau === k).length)); ok('textes', T.LISTE.every(x => x.dit.length > 20 && x.mains.length > 10));
 const PASSAGES = [['Do', 'Re', 'Sol', 'Mim'], ['Do', 'Sol/Si', 'Lam', 'Fa'], ['Sol7', 'Do', 'Fa#m7b5', 'Si7', 'Mim7'], ['Dosus4', 'Do'], ['Do°7', 'Do#°7'], ['Domaj7', 'Fa6', 'Rém9', 'Sol9'], ['Do']];
 for (const x of T.LISTE) for (const t of M.TONS) for (const l0 of PASSAGES) for (const temps of [1, 2, 3, 4, 8]) {
   const l = l0.map(s => M.transposer(I.propre(s), t.pc, M.enBemols(t.pc))), p = T.partition(l, x.id, { temps, ton: t.nom }), id = `${x.id}`, ou = [t.nom, temps, l.join(' ')];
