@@ -35,6 +35,9 @@ Pour les paroles et les cours sur le téléphone : télécharger `prive/Mes-donn
 | `ecoute.js` | Reconnaît les notes : micro ou câble USB / MIDI. Le son n'est ni gardé ni envoyé |
 | `jeu.js` | Joue une partition à l'heure exacte |
 | `ecrans-chant.js` | Écrans d'un chant : progression, idées, écoute du piano |
+| `feuille.js` | Transforme le texte d'un PDF en paroles, accords et parties |
+| `ecrans-pdf.js` | Ajout d'un chant depuis un PDF |
+| `pdf/` | Lecteur pdf.js 4.10.38 (Mozilla, licence Apache 2.0), chargé au premier PDF |
 | `objectifs.js` | Jauges des 61 objectifs, notes à lire, oreille |
 | `voix.js` | Lecture à voix haute avec la voix du téléphone |
 | `metronome.js` | Métronome et sons |
@@ -55,6 +58,7 @@ node tests/ecoute.js
 pip install playwright
 python3 tests/test.py
 python3 tests/chant.py
+python3 tests/pdf.py
 ```
 `test.py` utilise Google Chrome dans `/usr/bin/google-chrome`. 0 échec attendu.
 
