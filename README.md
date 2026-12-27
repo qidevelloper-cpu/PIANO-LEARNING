@@ -37,6 +37,7 @@ Pour les paroles et les cours sur le téléphone : télécharger `prive/Mes-donn
 | `ecrans-chant.js` | Écrans d'un chant : progression, accords de passage, écoute du piano |
 | `techniques.js` | 45 techniques en 5 niveaux : ce que joue chaque main, les doigts, le rythme |
 | `ecrans-idees.js` | Idées par niveau et entraînement en 6 étapes |
+| `ecrans-morceau.js` | Le chant avec ses idées : chaque accord et chaque place entre deux accords |
 | `feuille.js` | Transforme le texte d'un PDF en paroles, accords et parties |
 | `ecrans-pdf.js` | Ajout d'un chant depuis un PDF |
 | `video.js` | Découpe d'une vidéo : parties égales, chapitres, silences, révisions |
@@ -68,6 +69,7 @@ python3 tests/chant.py
 python3 tests/pdf.py
 python3 tests/films.py
 python3 tests/idees_ecrans.py
+python3 tests/morceau.py
 ```
 `test.py` utilise Google Chrome dans `/usr/bin/google-chrome`. 0 échec attendu.
 
