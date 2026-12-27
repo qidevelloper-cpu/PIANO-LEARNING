@@ -1,0 +1,15 @@
+// Découpe des vidéos. Usage : node tests/video.js
+const V = require('../appli/video.js'); let n = 0, ko = 0; const ok = (nom, v, vu) => { n++; if (!v) { ko++; console.log('ECHEC', nom, JSON.stringify(vu)); } };
+const I = 'dQw4w9WgXcQ'; for (const s of [`https://youtu.be/${I}?si=x`, `https://www.youtube.com/watch?v=${I}&t=3s`, `m.youtube.com/watch?app=x&v=${I}`, `https://youtube.com/shorts/${I}`, `https://www.youtube.com/live/${I}?feature=share`]) ok(s, V.idYoutube(s) === I);
+for (const s of ['', 'abc', 'https://youtube.com.pirate.ci/watch?v=' + I, 'javascript:alert(1)', 'https://youtu.be/court', 'https://vimeo.com/123']) ok('refus ' + s, V.idYoutube(s) === '');
+ok('horloge', [0, 59.6, 72, 3725].map(V.horloge).join() === '0:00,1:00,1:12,1:02:05');
+const suivies = (l, d) => l[0].a === 0 && l.at(-1).b === d && l.every((p, i) => p.b - p.a >= 1.9 && (!i || l[i - 1].b === p.a));
+for (const d of [5, 19, 61.3, 106, 600, 7200]) for (const p of [10, 20, 30]) { const l = V.egales(d, p); ok(`égales ${d}/${p}`, suivies(l, d) && l.length <= 60, l.length); }
+let l = V.egales(106, 20); ok('5 parties', l.length === 5, l); l[2].e = 3; l = V.couper(l, 90.04); ok('coupe', l.length === 6 && suivies(l, 106) && l[2].e === 3 && l[5].n === 'Partie 6', l); ok('coupe trop près', V.couper(l, 91) === null);
+ok('décaler', V.decaler(l, 1, 1)[0].b === 21.2 || V.decaler(l, 1, 1)[1].a === l[1].a + 1); let m = l; for (let i = 0; i < 60; i++) m = V.decaler(m, 1, -1); ok('décaler reste valable', suivies(m, 106) && m[1].a === 2, m); m = V.joindre(l, 1); ok('joindre', m.length === 5 && suivies(m, 106)); ok('joindre la première', V.joindre(l, 0) === l);
+const c = V.chapitres('0:00 Intro\nblabla\n0:32 - Couplet, main gauche\nRefrain (1:14)\n01:02:03 Fin'); ok('chapitres', c.map(x => x.a + x.n).join('|') === '0Intro|32Couplet, main gauche|74Refrain|3723Fin', c);
+const b = V.bornes(c.map(x => x.a), 106, c); ok('bornes nommées', suivies(b, 106) && b.map(x => x.n).join() === 'Intro,Couplet, main gauche,Refrain', b);
+const F = 8000, son = new Float32Array(F * 40).map((_, i) => { const t = i / F; return (t > 10 && t < 10.8) || (t > 12 && t < 12.6) || (t > 25 && t < 26) ? .0004 : .3 * Math.sin(i * .3); }), s = V.silences(son, F); ok('silences', s.length === 2 && Math.abs(s[0] - 10.7) < .15 && Math.abs(s[1] - 25.9) < .15, s); ok('tout muet', V.silences(new Float32Array(F * 9), F).length === 0);
+const plus = (j, k) => String(+j + k); let p = { n: 'x', a: 0, b: 10, e: 0, revoir: '', fois: 0 }; for (const j of ['10', '10', '11', '14', '21']) p = V.noter(p, 'bien', j, plus); ok('solide', p.e === 4 && p.revoir === '42' && p.fois === 5 && V.part([p]) === 100, p); ok('oubliée', V.noter(p, 'oublie', '10', plus).e === 3);
+ok('prochaine', V.prochaine([{ ...p }, { ...p, e: 1, revoir: '09' }, { ...p, e: 0, revoir: '' }], '10') === 1 && V.prochaine([p], '10') === -1 && V.prochaine([p, { ...p, e: 0, revoir: '' }], '10') === 1);
+console.log(`${n} contrôles sur les vidéos. Échecs : ${ko}`); process.exit(ko ? 1 : 0);
