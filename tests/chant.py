@@ -33,22 +33,20 @@ with sync_playwright() as p:
     ev("window.NOTES=[];const n0=Metro.note;0"); joue = lambda: ev('Jeu.joue'); lit = lambda x: ev(f"Donnees.lire('chant-t').{x}")
     # Progression
     va('chants/atelier/chant-t'); ok('trois cartes', all(x in main() for x in ('Écouter la progression', "L'appli t'écoute", 'Idées pour ce chant')))
-    g.click('[data-jeu=prog]'); t(300); ok('le passage se joue', joue() and g.inner_text('[data-jeu=prog]') == 'Arrêter' and 'Do' in g.inner_text('#j-vue')); t(2100); ok('accord allumé', g.locator('.joue-ici').all_inner_texts() == ['Fa'], g.locator('.joue-ici').all_inner_texts())
+    g.click('[data-jeu=prog]'); t(300); ok('le passage se joue', joue() and g.inner_text('[data-jeu=prog]') == 'Arrêter' and 'Do' in g.inner_text('#j-vue')); t(2100); ok('accord allumé', g.locator('.joue-ici').all_inner_texts() == ['Fa\nIV'], g.locator('.joue-ici').all_inner_texts())
     g.screenshot(path=cap / 'chant-progression.png', full_page=True); g.wait_for_function('!Jeu.joue', timeout=9000); ok('arrêt à la fin', g.inner_text('[data-jeu=prog]') == 'Écouter')
     g.click('[data-a=ptout][data-v="1"]'); g.click('[data-jeu=prog]'); t(200); ok('tout le chant se joue', joue()); g.click('nav [data-v=jour]'); t(); ok('silence en quittant', not joue()); va('chants/atelier/chant-t')
     g.click('[data-jeu=prog]'); ev('Metro.demarrer()'); t(); ok('le métronome coupe la progression', not joue()); ev('Metro.arreter()'); g.click('[data-a=ptempo][data-v="4"]'); g.select_option('#p-temps', '2'); ok('tempo et durée gardés', lit('tempo') == 124 and lit('temps') == 2); g.select_option('#p-temps', '4')
     va('chants'); g.click('.ouvrir'); t(); g.click('[data-jeu=boite]'); t(300); ok('accords joués dans les paroles', joue() and g.locator('.grille .joue-ici').inner_text().strip().startswith('Do')); g.screenshot(path=cap / 'chant-feuille.png')
     g.click('#boite [data-a=demi][data-v="1"]'); g.keyboard.press('Escape'); t(); ok('fermer arrête le son', not joue())
     # Idées
-    va('chants/atelier/chant-t'); g.click('[data-a=idouvrir]'); t(); ok('page des idées', 'Do › Fa' in main() and '#chants/idees/chant-t' in g.url and g.locator('[data-a=igarde]').count() >= 2)
+    va('chants/atelier/chant-t'); g.click('[data-a=idouvrir]'); t(); g.click('[data-a=tpaires]'); t(); ok('page des accords de passage', 'Do' in main() and '#chants/passages/chant-t' in g.url and g.locator('[data-a=igarde]').count() >= 2)
     noms = g.locator('.chemin').all_inner_texts(); ok('Do7 proposé vers Fa', any('Do7' in x for x in noms), noms)
-    for m in ('sans', 'avec', 'chant'): g.click(f'[data-a=iessai][data-v="0 {m}"]'); t(150); ok('essai ' + m, joue() and g.locator('.joue-ici').all_inner_texts() == ['Do'], g.locator('.joue-ici').all_inner_texts())
+    for m in ('sans', 'avec', 'chant'): g.click(f'[data-a=iessai][data-v="0 {m}"]'); t(150); ok('essai ' + m, joue() and g.locator('.joue-ici').all_inner_texts() == ['DoI'], g.locator('.joue-ici').all_inner_texts())
     g.screenshot(path=cap / 'idees-passage.png', full_page=True); g.click('[data-a=igarde] >> nth=0'); t(); ok('idée gardée', len(lit('idees.pa')) == 1 and 'Gardé' in g.locator('[data-a=igarde]').first.inner_text()); a = lit('idees.pa[0].a')
     g.click('[data-jeu=avec]'); t(300); ok('compare avec', joue()); g.click('[data-jeu=avec]'); ok('compare arrête', not joue())
-    g.click('[data-a=ionglet][data-v=arpege]'); t(); g.click('[data-a=iarp] >> nth=0'); t(200); ok('arpège joué', joue()); g.screenshot(path=cap / 'idees-arpeges.png', full_page=True); g.click('[data-a=igardearp][data-v=calme]'); g.click('[data-a=igardearp][data-v=monte]'); ok('arpèges gardés, un par main', lit('idees.g') == 'calme' and lit('idees.d') == 'monte')
-    g.click('[data-a=ionglet][data-v=penta]'); t(); ok('5 notes de Do', 'Do, Ré, Mi, Sol, La' in main()); g.click('[data-a=iphrasec] >> nth=0'); t(200); ok('phrase dans le passage', joue()); g.click('[data-a=igardeph] >> nth=0'); g.screenshot(path=cap / 'idees-penta.png', full_page=True); ok('phrase gardée', len(lit('idees.ph')) == 1)
-    g.reload(); t(); ok('idées gardées après rechargement', lit('idees.pa[0].a') == a and lit('idees.g') == 'calme'); g.click('[data-a=chretour]'); t(); ok('liste des idées', 'Mes idées gardées' in main() and a in main()); g.click('[data-a=pavec][data-v="0"]'); ok('version simple', g.locator('.puces .idee').count() == 0); g.click('[data-a=pavec][data-v="1"]'); ok('version avec idées', g.locator('.puces .idee').count() == 1); g.screenshot(path=cap / 'chant-idees-gardees.png', full_page=True)
-    s = ev("""()=>{const t=JSON.stringify({appli:'touche-piano-v1',docs:{'chant-z':{maj:9e15,titre:'z',temps:'x',idees:{pa:[{s:'Do',i:0,a:'<img src=x>'},{s:'Do',i:-4,a:'Do7'},null],g:'monte',ph:[{s:'Do',f:'x'}]},ecoute:{j:'zz'}}}});Donnees.importer(t);return Donnees.lire('chant-z')}"""); ok('données sales filtrées', s['temps'] == 4 and s['idees'] == {'pa': [{'s': 'Do', 'i': 0, 'a': 'Do7'}], 'g': '', 'd': '', 'ph': []} and s['ecoute'] is None, s); ev("Donnees.supprimer('chant-z')")
+    g.reload(); t(); ok('idées gardées après rechargement', lit('idees.pa[0].a') == a); g.click('[data-a=idouvrir]'); t(); g.click('[data-a=chretour]'); t(); ok('liste des idées', 'Mes idées gardées' in main() and a in main()); g.click('[data-a=pavec][data-v="0"]'); ok('version simple', g.locator('.puces .idee').count() == 0); g.click('[data-a=pavec][data-v="1"]'); ok('version avec idées', g.locator('.puces .idee').count() == 1); g.screenshot(path=cap / 'chant-idees-gardees.png', full_page=True)
+    s = ev("""()=>{const t=JSON.stringify({appli:'touche-piano-v1',docs:{'chant-z':{maj:9e15,titre:'z',temps:'x',idees:{pa:[{s:'Do',i:0,a:'<img src=x>'},{s:'Do',i:-4,a:'Do7'},null],g:'monte',ph:[{s:'Do',f:'x'}]},ecoute:{j:'zz'}}}});Donnees.importer(t);return Donnees.lire('chant-z')}"""); ok('données sales filtrées', s['temps'] == 4 and s['idees'] == {'te': [], 'pa': [{'s': 'Do', 'i': 0, 'a': 'Do7'}], 'g': '', 'd': '', 'ph': []} and s['ecoute'] is None, s); ev("Donnees.supprimer('chant-z')")
     # Micro : le faux piano joue Do, Fa, Lam en boucle
     va('chants/atelier/chant-t'); g.click('[data-a=ecouvrir]'); t(); ok('choix du micro ou du câble', 'Avec le micro' in main() and 'câble USB' in main()); g.screenshot(path=cap / 'ecoute-choix.png', full_page=True)
     g.click('[data-a=lmicro]'); t(500); ok('essai de départ', 'Essai avec ton piano' in main() or 'Essai 2' in main(), main()[:80]); g.screenshot(path=cap / 'ecoute-essai.png', full_page=True); g.wait_for_function("document.querySelector('[data-a=lcommencer]')", timeout=30000); ok('3 accords reconnus au micro', ev('Donnees.reglages().essai'))
@@ -64,12 +62,12 @@ with sync_playwright() as p:
     me("branche('b',true)"); w(); ok('deux pianos au choix', m.locator('#l-piano option').count() == 3); m.select_option('#l-piano', 'b'); w(); ok('piano changé', 'Casio CT' in mm()); m.screenshot(path=cap / 'ecoute-pianos.png', full_page=True); m.click('[data-a=lcommencer]'); w()
     frappe([48, 60, 64, 67], 'a'); ok('l’autre piano est ignoré', '1 sur 3' in mm()); frappe([48, 60, 64, 67], 'b'); ok('le piano choisi est écouté', '2 sur 3' in mm(), mm()[:200])
     me("joue('b',[41,60,64,69])"); w(700); ok('touche en trop nommée', 'Une touche en trop : Mi' in mm(), mm()); me("lache('b',[41,60,64,69])"); w(200); me("joue('b',[60,64,69])"); w(700); s = mm(); ok('faute précise : Mi au lieu de Fa', 'Mi au lieu de Fa' in s, s); m.screenshot(path=cap / 'ecoute-faute.png', full_page=True); me("lache('b',[60,64,69])"); frappe([41, 60, 65, 69], 'b')
-    me("branche('b',false)"); w(); ok('piano débranché : le reste continue avec l’autre', 'sur 3' in mm(), mm()[:200]); frappe([45, 60, 64, 69], 'a'); s = mm(); ok('bilan', '2 sur 3' in s and 'Mi au lieu de Fa' in s and 'Do vers Fa' in s, s[:400]); m.screenshot(path=cap / 'ecoute-bilan.png', full_page=True)
+    me("branche('b',false)"); w(); ok('piano débranché : le reste continue avec l’autre', 'sur 3' in mm(), mm()[:200]); frappe([45, 60, 64, 69], 'a'); s = mm(); ok('bilan', '2 sur 3' in s and 'Mi au lieu de Fa' in s and 'DoI vers FaIV' in s, s[:400]); m.screenshot(path=cap / 'ecoute-bilan.png', full_page=True)
     m.click('[data-a=lpaire]'); w()
     for i in range(5): frappe([60, 64, 67], s=300); frappe([60, 65, 69], s=300)
     ok('deux accords, 5 fois', '10 sur 10' in mm(), mm()[:200]); m.click('[data-a=lautre]'); w(); m.click('[data-a=lmode][data-v=tempo]'); m.select_option('#l-passage', '0'); m.click('[data-a=lcommencer]'); w(300); ok('décompte', 'Prépare-toi' in mm()); w(1850)
     frappe([60, 64, 67], s=300); m.screenshot(path=cap / 'ecoute-tempo.png', full_page=True); w(2600); frappe([60, 65, 69], s=300); m.wait_for_function("document.querySelector('[data-a=lrejouer]')", timeout=9000); s = mm(); ok('au tempo : à temps, en retard, pas entendu', all(x in s for x in ('Juste, à temps', 'en retard', 'Pas entendu')), s); ok('rejouer plus lentement', 'Rejouer à 112' in s, s[-300:])
-    m.click('[data-a=chretour]'); w(); m.click('[data-a=idouvrir]'); w(); m.click('[data-a=ionglet][data-v=arpege]'); m.click('[data-a=ecouvrir]'); w(); m.click('[data-a=lmidi]'); w(); m.click('[data-a=lmode][data-v=attend]'); m.click('[data-a=lcommencer]'); w()
+    m.click('[data-a=chretour]'); w(); m.click('[data-a=ecouvrir]'); w(); m.click('[data-a=lmidi]'); w(); m.check('#l-arpege'); m.click('[data-a=lmode][data-v=attend]'); m.click('[data-a=lcommencer]'); w()
     for x in (48, 55, 60, 64): frappe([x], s=120)
     ok('arpège reconnu note par note', '2 sur 3' in mm(), mm()[:300]); me("branche('a',false)"); w(); ok('tout débranché : expliqué', 'Aucun piano trouvé' in mm())
     # Chaque écran, petit et moyen téléphone
@@ -78,12 +76,10 @@ with sync_playwright() as p:
         d = x.evaluate(boite); (d[0] > 0 or d[1] or d[2] or d[3]) and mal.append((nom, d))
     for l in (320, 390):
         x = page(l, MIDI); x.evaluate("Donnees.ecrire('chant-t',{...Donnees.lire('chant-t'),titre:'Un titre de chant vraiment très long pour voir',notes:'[Do#m7/Sol#]a [Sib7sus4]b [Mibmaj7]c [Fa#m7b5]d [Lab]e [Do#m7]f',parties:[]})")
-        for v in ('atelier', 'idees', 'ecoute'):
+        for v in ('atelier', 'passages', 'ecoute'):
             x.evaluate(f"location.hash='#chants/{v}/chant-t'"); x.wait_for_timeout(100); voir(x, f'{l} {v}')
-            if v == 'idees':
+            if v == 'passages':
                 for i in range(5): x.click(f'[data-a=ipaire][data-v="{i}"]'); voir(x, f'{l} paire {i}'); x.click('[data-a=igarde] >> nth=0')
-                for o in ('arpege', 'penta'):
-                    x.click(f'[data-a=ionglet][data-v={o}]'); voir(x, f'{l} {o}')
         x.click('[data-a=lmidi]'); x.wait_for_timeout(100); voir(x, f'{l} pret'); x.click('[data-a=lcommencer]'); x.wait_for_timeout(100); voir(x, f'{l} jeu'); x.evaluate("joue('a',[60,61])"); x.wait_for_timeout(700); voir(x, f'{l} faute')
         for _ in range(6): x.click('[data-a=lsauter]')
         voir(x, f'{l} bilan'); x.evaluate("location.hash='#chants/atelier/chant-t'"); x.wait_for_timeout(100); voir(x, f'{l} atelier gardé')

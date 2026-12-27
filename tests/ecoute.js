@@ -25,6 +25,10 @@ for (const q of ['M', 'm']) for (let pc = 0; pc < 12; pc++) for (let k = 0; k < 
 }
 for (const q of ['7', 'm7', 'maj7', 'sus', 'd7']) for (let pc = 0; pc < 12; pc++) for (let k = 0; k < A.nbPos(q); k++) { const a = A.faire(pc, q), r = E.comparer(E.analyser(son(A.position(a, k).map(n => n.midi)), FS).notes, a.notes.map(n => n.pc)); quatre.push([r.juste, `${a.nom} k${k} manque ${r.manque} trop ${r.trop}`]); }
 taux('Accord juste reconnu', .93, juste); taux('Fausse touche repérée', .97, faux); taux('Autre accord refusé', .99, voisins); taux('Détail de la faute exact', .95, details); taux('Accords de 4 notes reconnus', .85, quatre);
+// Main gauche seule, dans le grave : la bonne touche est reconnue, la voisine non.
+{ const graves = [], voisine = []; for (let m = 36; m < 48; m++) for (const c of cond) for (const l of [[m], [m, m + 7], [m, m + 12]]) { const pc = m % 12, att = pcs(l), o = { libre: [(pc + 7) % 12, (pc + 4) % 12] }; let r, p = E.progres(att, o), f = null; for (let t = 0; t < 8; t++) { r = p(E.analyser(son(l, { ...c, t0: .1 + t * .09 }), FS).notes); f ??= r.faux; } graves.push([r.juste && f === null, `${l} manque ${r.manque} faux ${f}`]);
+  p = E.progres(att, o); for (let t = 0; t < 8; t++) r = p(E.analyser(son(l.map(x => x + 1), { ...c, t0: .1 + t * .09 }), FS).notes); voisine.push([!r.juste, `${l}`]); } taux('Main gauche grave reconnue', .9, graves); taux('Touche voisine refusée à gauche', .97, voisine); }
+{ let p = E.progres([0, 7], { midi: true }); ok('progrès au câble', !p([{ midi: 36 }]).juste && p([{ midi: 37 }]).faux === 1 && p([{ midi: 37 }]).faux === null && p([{ midi: 43 }]).juste); }
 ok('silence', E.analyser(son([], { bruit: .00002 }), FS).notes.length === 0);
 // Juge : patience, puis verdict
 const n = l => l.map(m => ({ midi: m, f: 1 })); let j = E.juge([0, 4, 7]); ok('un instant ne suffit pas', j(n([60, 64, 67])).etat === 'attente'); ok('deux instants', j(n([60, 64, 67])).etat === 'juste');

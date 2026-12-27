@@ -1,0 +1,21 @@
+// Les 45 techniques, dans les 12 tons. Usage : node tests/techniques.js
+const M = require('../appli/musique.js'), T = require('../appli/techniques.js'), I = require('../appli/idees.js'); let n = 0, ko = 0; const vus = {}; const ok = (nom, v, vu) => { n++; if (!v) { ko++; const c = nom.split(' ').slice(0, 3).join(' '); if (!vus[c]) { vus[c] = 1; console.log('ECHEC', nom, JSON.stringify(vu)?.slice(0, 260)); } } };
+ok('45 techniques', T.LISTE.length === 45, T.LISTE.length); ok('par niveau', [0, 1, 2, 3, 4].map(k => T.LISTE.filter(x => x.niveau === k).length).join() === '8,9,9,10,9', [0, 1, 2, 3, 4].map(k => T.LISTE.filter(x => x.niveau === k).length)); ok('textes', T.LISTE.every(x => x.dit.length > 20 && x.mains.length > 10));
+const PASSAGES = [['Do', 'Re', 'Sol', 'Mim'], ['Do', 'Sol/Si', 'Lam', 'Fa'], ['Sol7', 'Do', 'Fa#m7b5', 'Si7', 'Mim7'], ['Dosus4', 'Do'], ['Do°7', 'Do#°7'], ['Domaj7', 'Fa6', 'Rém9', 'Sol9'], ['Do']];
+for (const x of T.LISTE) for (const t of M.TONS) for (const l0 of PASSAGES) for (const temps of [1, 2, 3, 4, 8]) {
+  const l = l0.map(s => M.transposer(I.propre(s), t.pc, M.enBemols(t.pc))), p = T.partition(l, x.id, { temps, ton: t.nom }), id = `${x.id}`, ou = [t.nom, temps, l.join(' ')];
+  ok(id + ' durée', p.duree === l.length * temps, ou); ok(id + ' deux mains', l.every((_, i) => ['G', 'D'].every(h => p.ev.some(e => e.i === i && e.h === h) || (temps <= 1 && h === 'D'))), ou);
+  ok(id + ' clavier', p.ev.every(e => e.m >= 36 && e.m <= 96 && Number.isInteger(e.m)), [ou, p.ev.map(e => e.m)]); ok(id + ' temps', p.ev.every(e => e.t >= 0 && e.d > 0 && e.t + e.d <= p.duree + .01), [ou, p.ev.find(e => !(e.t >= 0 && e.d > 0 && e.t + e.d <= p.duree + .01))]);
+  ok(id + ' noms', p.ev.every(e => M.hauteur(e.nom).pc === e.m % 12), ou);
+  // Une main ne tient pas plus d'une dixième, et les mains ne se touchent pas, sauf mains croisées.
+  for (const e of p.ev) { const m = p.ev.filter(y => y.h === e.h && y.t <= e.t + .001 && y.t + y.d > e.t + .01).map(y => y.m); ok(id + ' étendue', Math.max(...m) - Math.min(...m) <= (x.id === 'octaves' ? 12 : 16) || x.id === 'croisees', [ou, e.h, m]); if (!['croisees'].includes(x.id)) { const g = p.ev.filter(y => y.h !== e.h && y.t <= e.t + .001 && y.t + y.d > e.t + .01).map(y => y.m); ok(id + ' collision', !g.includes(e.m), [ou, e.m, g]); } }
+  // Même doigt sur deux touches en même temps : impossible.
+  for (const p0 of new Set(p.ev.map(e => e.t + e.h))) { const m = p.ev.filter(e => e.t + e.h === p0 && e.doigt); ok(id + ' doigts', new Set(m.map(e => e.doigt)).size === m.length, [ou, m.map(e => [e.m, e.doigt])]); }
+}
+for (const x of T.LISTE) for (const t of M.TONS) { const l = ['Lam', 'Rém', 'Mi7', 'Lam'].map(s => M.transposer(s, t.pc, M.enBemols(t.pc, true))), p = T.partition(l, x.id, { ton: M.transposer('La', t.pc, M.enBemols(t.pc, true)), mineur: true }); ok(x.id + ' mineur', p.duree === 16 && p.ev.every(e => e.m >= 36 && e.m <= 96 && M.hauteur(e.nom).pc === e.m % 12), [t.nom, l]); }
+let p = T.partition(['Do', 'Ré', 'Sol', 'Mim'], 'calme', { ton: 'Sol' }); ok('arpège calme', p.ev.filter(e => e.i === 0 && e.h === 'G').map(e => e.nom + e.doigt).join() === 'Do5,Sol2,Do1,Sol2', p.ev.filter(e => e.i === 0 && e.h === 'G')); ok('tableau', T.tableau(p, 1, 'G').map(x => x.l.flat().join()).join() === 'Ré,La,Ré,La', T.tableau(p, 1, 'G')); ok('attendues', T.attendues(p, 1, 'D').sort().join() === '2,6,9', T.attendues(p, 1, 'D'));
+p = T.partition(['Do', 'Ré'], 'trille', { ton: 'Sol' }); const tr = p.ev.filter(e => e.i === 0 && e.h === 'D').map(e => e.nom + e.doigt); ok('trille Sol La', tr.slice(0, 4).join() === 'Sol2,La3,Sol2,La3', tr);
+p = T.partition(['Do', 'Ré'], 'dominante', { ton: 'Sol' }); ok('dominante La7', new Set(p.ev.filter(e => e.t >= 3 && e.t < 4).map(e => e.nom)).has('Do♯'), p.ev.filter(e => e.t >= 3 && e.t < 4));
+p = T.partition(['Do', 'Ré'], 'calme', { ton: 'Sol', idees: { 0: 'La7' } }); ok('idée au dernier temps', p.pas.map(x => x.s + x.t).join() === 'Do0,La73,Ré4', p.pas);
+const b = T.boucler(T.uneMain(p, 'G'), 5, 4); ok('boucle', b.duree === 44 && b.ev.filter(e => e.clic).length === 4 && b.pas.every(x => x.tour < 5) && b.ev.every(e => e.clic || e.h === 'G'));
+console.log(`${n} contrôles sur les techniques. Échecs : ${ko}`); process.exit(ko ? 1 : 0);
