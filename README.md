@@ -52,6 +52,7 @@ Pour les paroles et les cours sur le téléphone : télécharger `prive/Mes-donn
 | `metronome.js` | Métronome et sons |
 | `programme.js` | 6 semestres |
 | `mes-donnees.js` | Chants de départ avec paroles. Fait par `node tools/chants_publics.js prive/chants` |
+| `ecrans-objectifs.js` | Mes objectifs : missions, tâches, sous-tâches, dates et cours |
 | `sw.js`, `manifest.webmanifest` | Installation et mode sans internet |
 
 ## Tester
@@ -73,6 +74,7 @@ python3 tests/chant.py
 python3 tests/pdf.py
 python3 tests/films.py
 python3 tests/maj.py
+python3 tests/buts.py
 python3 tests/aide.py
 node tests/explications.js
 python3 tests/idees_ecrans.py

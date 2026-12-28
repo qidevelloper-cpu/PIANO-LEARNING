@@ -10,3 +10,5 @@ Décidée par Daniel le 27 décembre 2026. Aucune nouveauté dans l'appli jusqu'
 But des 30 jours : jouer « Quand Il descend » à deux mains, du début à la fin.
 
 Tout ce qui a été demandé le 27 décembre est codé (version 1.2). Les exercices en boucle (version 1.3) ont été ajoutés le même jour, à la demande de Daniel. La règle commence après la version 1.3.
+
+Le 28 décembre 2026, Daniel a levé la règle pour une nouveauté : « Mes objectifs » (version 1.4). La règle reprend après elle, jusqu'au 26 janvier 2027.
