@@ -19,7 +19,7 @@ with sync_playwright() as p:
     # Les tests partent d'une liste vide, sauf ceux des données de départ.
     c.route('**/mes-donnees.js*', lambda r: r.fulfill(content_type='text/javascript', body=''))
     err = []; g.on('pageerror', lambda e: err.append(str(e)))
-    U = f'http://127.0.0.1:{srv.server_port}/'; g.goto(U + '#jour/seance'); ev = g.evaluate
+    U = f'http://127.0.0.1:{srv.server_port}/'; g.add_locator_handler(g.locator('#mini-barre .o'), lambda x: x.click()); g.goto(U + '#jour/seance'); ev = g.evaluate
     # Théorie
     noms = ev("Musique.TONS.map(t=>t.nom).join(' ')"); ok('ordre du cercle', noms == 'Do Sol Ré La Mi Si Fa♯ Ré♭ La♭ Mi♭ Si♭ Fa', noms)
     ok('quintes justes', ev("Musique.TONS.every((t,i,a)=>(a[(i+1)%12].pc-t.pc+12)%12===7)"))
@@ -249,7 +249,7 @@ with sync_playwright() as p:
     g9.evaluate("location.hash='#parcours'"); att9(); g9.screenshot(path=cap / 'parcours-jauges.png', full_page=True)
     # Lecture à voix haute, avec une voix simulée : chaque phrase dure DUREE millisecondes
     VOIX = """(()=>{window.DITS=[];window.DUREE=1e8;window.FR=true;let c=null;const s={getVoices:()=>[{lang:window.FR?'fr-FR':'en-US',localService:true}],cancel(){if(c){clearTimeout(c.t);const u=c.u;c=null;setTimeout(()=>u.onerror({error:'canceled'}),0)}},speak(u){window.DITS.push(u.text);if(!window.FR)return setTimeout(()=>u.onerror({error:'voice-unavailable'}),5);setTimeout(()=>u.onstart(),1);c={u,t:setTimeout(()=>{c=null;u.onend()},window.DUREE)}}};Object.defineProperty(window,'speechSynthesis',{value:s});window.SpeechSynthesisUtterance=function(t){this.text=t}})()"""
-    c10 = b.new_context(viewport={'width': 390, 'height': 844}); c10.add_init_script(VOIX); q = c10.new_page(); q.on('pageerror', lambda e: err.append(str(e))); att10 = lambda n=120: q.wait_for_timeout(n)
+    c10 = b.new_context(viewport={'width': 390, 'height': 844}); c10.add_init_script(VOIX); q = c10.new_page(); q.add_locator_handler(q.locator('#mini-barre .o'), lambda x: x.click()); q.on('pageerror', lambda e: err.append(str(e))); att10 = lambda n=120: q.wait_for_timeout(n)
     va = lambda x: (q.goto(U + '#' + x), q.reload(), att10()); lu = lambda: q.evaluate("[...document.querySelectorAll('.lu-ici')].map(x=>x.textContent).join('')")
     va('cercle/cours/c5'); avant = q.inner_text('.cours'); q.click('.cours .hp'); att10(); ok('phrase surlignée', lu().startswith('Trois tons sont proches') and 'Phrase 1 sur' in q.inner_text('#lecteur'), lu()); ok('texte intact', q.inner_text('.cours') == avant)
     q.click('[data-a=vpas][data-v="1"]'); q.click('[data-a=vpas][data-v="1"]'); att10(); ok('phrase en gras et maigre', 'Relatif mineur' in lu() and 'tierce mineure plus bas' in lu(), lu()); q.click('[data-a=vpause]'); n = q.evaluate('DITS.length'); att10(300); ok('pause', q.evaluate('DITS.length') == n and 'Reprendre' in q.get_attribute('[data-a=vpause]', 'aria-label')); q.click('[data-a=vpause]'); att10(); ok('reprise à la même phrase', q.evaluate('DITS.at(-1)===DITS.at(-2)'))

@@ -1,0 +1,28 @@
+"""Minuteur : horloge flottante, réglage, pause, alarme. Usage : python3 tests/minuteur.py"""
+import functools, http.server, sys, threading
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+R = Path(__file__).resolve().parent.parent; cap = R / 'captures'; cap.mkdir(exist_ok=True); echecs = 0
+class H(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(H, directory=str(R / 'appli'))); threading.Thread(target=srv.serve_forever, daemon=True).start(); U = f'http://127.0.0.1:{srv.server_port}/'
+def ok(nom, v, vu=''):
+    global echecs; echecs += not v; print('ok ' if v else 'ECHEC', nom, '' if v else vu)
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--autoplay-policy=no-user-gesture-required']); err = []; c = b.new_context(viewport={'width': 390, 'height': 780}, device_scale_factor=2); g = c.new_page(); g.on('pageerror', lambda e: err.append(str(e)))
+    g.add_init_script("window.SONS=0;const f=AudioContext.prototype.createOscillator;AudioContext.prototype.createOscillator=function(){SONS++;return f.call(this)};window.VERROU=0;navigator.wakeLock.request=async()=>{VERROU++;return{released:false,release:async()=>{VERROU--}}}")
+    g.clock.install(); g.goto(U); ev = g.evaluate; av = lambda s: (g.clock.run_for(int(s * 1000))); rond = lambda: g.inner_text('#minuteur'); ph = lambda n: g.screenshot(path=cap / f'minuteur-{n}.png'); va = lambda x: (ev(f"location.hash='#{x}'"), g.wait_for_timeout(200), av(.6))
+    av(1); ok('horloge sur l’accueil', g.locator('#minuteur svg.i').is_visible()); cid = ev('Donnees.chants()[0].id'); va('chants/atelier/' + cid); ph('attente')
+    g.click('#minuteur'); g.click('[data-a=mimin][data-v="10"] >> nth=0'); g.click('[aria-label="Une minute de plus"]'); ok('temps au choix', g.inner_text('.mi-regle b') == '11'); n = ev('SONS'); g.click('[data-a=mison][data-v=piano]'); ok('le son s’essaie', ev('SONS') > n); ph('reglage'); g.click('[data-a=milancer]'); av(1); ok('le temps descend', rond() in ('10:59', '11:00', '10:58'), rond()); ok('écran gardé allumé', ev('VERROU') == 1)
+    av(180); ph('marche'); ok('trois minutes plus tard', rond() in ('8:00', '7:59', '7:58', '7:57'), rond()); va('parcours'); ok('visible sur les autres écrans', g.locator('#minuteur b').is_visible())
+    g.click('#minuteur'); g.click('[data-a=mipause]'); t = rond(); av(60); ok('pause', rond() == t and 'En pause' in g.inner_text('#boite') and ev('VERROU') == 0, rond()); g.reload(); av(1); ok('pause gardée après fermeture', rond() == t, rond()); g.click('#minuteur'); g.click('[data-a=mipause]'); g.click('[data-a=miplus]'); av(1); ok('5 minutes de plus', rond().startswith('12:'), rond()); ph('panneau'); g.click('#boite [data-a=fermer]')
+    # Ne couvre aucune barre de lecture
+    va('chants/passages/' + cid); z = ev("(a=>a[0].bottom<=a[1].top)(['#minuteur','#m-lecteur'].map(s=>document.querySelector(s).getBoundingClientRect()))"); ok('au-dessus des boutons de lecture', z); ph('lecture'); ev("Metro.demarrer()"); g.click('#minuteur'); n = ev('SONS'); av(13 * 60); ok('alarme par-dessus tout', g.locator('#alarme').is_visible() and 'Temps fini' in g.inner_text('#alarme') and not ev('Metro.etat.joue')); ok('elle sonne', ev('SONS') > n); ph('alarme'); ok('16 minutes comptées', '16 minutes' in g.inner_text('#alarme'), g.inner_text('#alarme'))
+    g.click('[data-a=miencore]'); av(1); ok('encore 5 minutes', not g.locator('#alarme').is_visible() and rond() in ('5:00', '4:59', '4:58'), rond()); av(300); n = ev('SONS'); av(4); ok('sonne en boucle', ev('SONS') > n); av(70); n = ev('SONS'); av(10); ok('se tait après 1 minute', ev('SONS') == n and g.locator('#alarme').is_visible()); g.click('[data-a=mistop]'); n = ev('SONS'); av(5); ok('arrêtée', ev('SONS') == n and not g.locator('#alarme').is_visible() and g.locator('#minuteur svg.i').count() == 1)
+    ev("localStorage.setItem('touche-minuteur',JSON.stringify({min:5,duree:3e5,fin:Date.now()-6e4}))"); g.reload(); av(1); ok('finie pendant l’absence : prévenu au retour', g.locator('#alarme').is_visible()); g.keyboard.press('Escape'); ev("localStorage.setItem('touche-minuteur',JSON.stringify({min:'x',son:'<b>',duree:3e5,fin:Date.now()-4e6}))"); g.reload(); av(1); ok('trop vieux ou abîmé : ignoré', not g.locator('#alarme').is_visible() and g.locator('#minuteur svg.i').count() == 1); g.fill('#a-cherche', 'alarme') if g.locator('#a-cherche').count() else None
+    va('chants/passages/' + cid); q = lambda: ev("(r=>[r.left,r.top,r.right,r.bottom])(document.querySelector('#minuteur').getBoundingClientRect())"); a = q(); g.mouse.move(a[0] + 20, a[1] + 20); g.mouse.down(); g.mouse.move(200, 300, steps=4); g.mouse.move(330, 200, steps=4); g.mouse.up(); av(1); a = q(); ok('se déplace au doigt', a[2] > 370 and 150 < a[1] < 230 and not g.locator('#boite').is_visible(), a); g.reload(); av(1); ok('garde sa place', abs(q()[1] - a[1]) < 25 and q()[2] > 370, q()); ph('deplacee'); va('jour')
+    mal = []
+    for l in (320, 390):
+        g.set_viewport_size({'width': l, 'height': 600}); g.click('#minuteur') if not g.locator('#boite').is_visible() else None; z = ev("(b=>[b.scrollWidth-b.clientWidth,[...b.querySelectorAll('button')].filter(x=>x.getBoundingClientRect().height<43.5||x.scrollWidth>x.clientWidth+1).map(x=>x.textContent)])(document.querySelector('#boite'))"); (z[0] > 0 or z[1]) and mal.append((l, z)); g.click('#boite [data-a=fermer]')
+    ok('rien ne déborde', not mal, mal); ok('aucune erreur dans la page', not err, err[:3]); b.close()
+print('Échecs :', echecs); sys.exit(bool(echecs))
