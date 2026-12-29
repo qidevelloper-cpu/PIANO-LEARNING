@@ -16,3 +16,5 @@ Le 28 décembre 2026, Daniel a levé la règle pour une nouveauté : « Mes obje
 Le même jour, le minuteur avec alarme (version 1.5) a été ajouté, au choix de Daniel (variante A).
 
 Le même jour aussi, à la demande de Daniel (version 1.6) : Hanon 1 à 10 pas à pas, et la barre de lecture qui se plie.
+
+Le 29 décembre 2026, à la demande de Daniel (version 1.7) : reconnaître les touches d'une vidéo, les écouter et les apprendre dans les 12 gammes.

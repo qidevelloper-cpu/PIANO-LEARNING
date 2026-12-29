@@ -76,6 +76,7 @@ python3 tests/test.py
 python3 tests/chant.py
 python3 tests/pdf.py
 python3 tests/films.py
+python3 tests/touches.py
 python3 tests/maj.py
 python3 tests/buts.py
 python3 tests/minuteur.py
